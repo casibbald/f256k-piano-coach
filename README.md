@@ -6,6 +6,14 @@ MIDI keyboard into the back of the machine, pick a piece, and the notation scrol
 a playhead while the coach listens to what you play and waits, slows down or loops
 until you have it.
 
+![A drill: notes travel right to left, the hint flashes the letter D](docs/images/screen-drill.png)
+
+| Choosing a level | A missed note shows its name |
+| --- | --- |
+| ![The menu: six levels, pace, hints, MIDI options](docs/images/screen-menu.png) | ![A missed low C in orange with its name under it](docs/images/screen-missed.png) |
+
+*Screenshots from the Foenijs emulator, F256K2 model.*
+
 **Status:** the Note Trainer runs in the Foenijs emulator (F256K2 model): six levels, two
 paces, hints, answers by letter or MIDI key. Not yet run on the real machine. Pieces are
 not started.
