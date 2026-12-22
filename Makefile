@@ -55,9 +55,9 @@ $(PGZ): src/f256k_main.c src/gen_gfx.h $(CORE) $(HEADERS) tools/pgz_split.py
 	$(OSCAR64) -tm=f256k -n -i=$(F256LIB) -o=build/coach.raw.pgz $<
 	$(PYTHON) tools/pgz_split.py build/coach.raw.pgz $@
 
-# build/sd as a zip named after the tag or the commit.
-package: f256k
-	cd $(SD) && zip -q -r ../piano-coach-$$(git describe --tags --always --dirty 2>/dev/null || echo dev).zip .
+# The program with a README as build/piano-coach-<tag or commit>.zip, for anyone to try.
+package: $(PGZ)
+	$(PYTHON) tools/make_package.py $(PGZ)
 
 # Over the USB debug port.
 upload: $(PGZ)

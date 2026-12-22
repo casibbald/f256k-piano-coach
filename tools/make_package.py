@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Pack the program for anyone who wants to try it, in an emulator or on the machine.
+
+    build/piano-coach-<version>.zip      (<version>: git describe - a tag, or the commit)
+        coach.pgz       the program
+        README.txt      how to start it in either place, the keys, what to report
+        LICENSES.txt    the notices of what is built into it
+
+Run by "make package" after the program has been built.
+"""
+import os
+import subprocess
+import sys
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = "https://github.com/casibbald/f256k-piano-coach"
+
+README = """\
+PIANO COACH for the Foenix F256K2 - test build {version}
+
+A typing tutor for music: a note appears on the staff, you name it or play it.
+So far it has only run in an emulator.  If you have the real machine, you may be the
+first to try it, so anything you see is useful - including "it did nothing".
+
+
+IN AN EMULATOR (nothing to install)
+
+  1. Open https://www.white-flame.com/foenijs/ in Chrome, and choose the model
+     "F256K2" under the screen.
+  2. It needs a memory card to save the program on.  If none is inserted, open
+     "Card Library", make one with "New Card", and press "Insert".
+  3. Drag coach.pgz onto "Drop here to save and run".
+  4. Click on the screen, so that it gets your key presses.
+
+
+ON AN F256K2
+
+  1. Copy coach.pgz to the top folder of the SD card (FAT32).
+  2. At the BASIC prompt type
+
+         /- coach.pgz
+
+     and press Return.
+
+  A MIDI keyboard is optional.  Its MIDI OUT goes to the K2's MIDI IN; one that has
+  only USB needs a USB MIDI host box in between.
+
+
+KEYS
+
+  Menu      1-6 start a level     P pace: Calm waits for you, Flow keeps coming
+            H hints on or off     O a played note counts in any octave, or only exactly
+            S who makes the sound when you play a MIDI keyboard: the K2 or the keyboard
+  Playing   C D E F G A B name the note, or play it      SPACE pause
+            H hints on or off     Q back to the menu
+
+  With hints on, the letter of the note flashes.  A level is passed with 90% right and
+  hints off.  Best results are kept in coach.dat on the card.
+
+
+WHAT TO REPORT, at {repo}/issues
+
+  * The build: {version}.  The emulator, or the machine and how old it is.
+  * Does the menu come up?  Are the notes smooth and in the right place on the lines?
+  * Do you hear a piano when an answer is right, and a knock when it is wrong?
+  * With a MIDI keyboard: which one, which of the two sockets worked, and is there
+    any delay between the key and the sound?
+  * A photograph of the screen helps more than a description.
+"""
+
+
+def version():
+    return subprocess.run(["git", "describe", "--tags", "--always", "--dirty"], cwd=ROOT,
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def licences():
+    parts = [("f256lib-oscar64, the hardware library built into coach.pgz",
+              "third_party/f256lib-oscar64/LICENSE"),
+             ("Bravura, the font the notes and clefs were drawn from", "tools/fonts/Bravura-LICENSE.txt")]
+    out = [f"Piano Coach: source at {REPO}\n\n"
+           "Compiled with oscar64 (https://github.com/sdwfrost/oscar64, GNU GPL version 3),\n"
+           "whose start-up and arithmetic routines are part of the program.\n"]
+    for title, path in parts:
+        with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
+            out.append("\n" + "=" * 78 + f"\n{title}\n" + "=" * 78 + "\n\n" + fh.read())
+    return "".join(out)
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: make_package.py coach.pgz")
+    name = version()
+    path = os.path.join(ROOT, "build", f"piano-coach-{name}.zip")
+    with open(sys.argv[1], "rb") as fh:
+        program = fh.read()
+    files = [("coach.pgz", program),
+             ("README.txt", README.format(version=name, repo=REPO).replace("\n", "\r\n").encode()),
+             ("LICENSES.txt", licences().replace("\r\n", "\n").replace("\n", "\r\n").encode())]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for member, data in files:
+            z.writestr(f"piano-coach-{name}/{member}", data)
+    print(f"{os.path.relpath(path, ROOT)}: {os.path.getsize(path)} bytes")
+
+
+if __name__ == "__main__":
+    main()

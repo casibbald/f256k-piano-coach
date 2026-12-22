@@ -35,6 +35,14 @@ make f256k            # build/sd/coach.pgz: copy to the SD card, start with "/- 
 * **MIDI in, not a microphone.** The coach reads note events from a keyboard. It does
   not listen to an acoustic piano.
 
+## Trying it
+
+Each release has a `piano-coach-<version>.zip` with the program and a README: the steps for
+the Foenijs web emulator (nothing to install) and for a real F256K2.
+
+Every push to `main` is built and tested by `.github/workflows/ci.yml`. A tag publishes a
+release: `git tag v0.1.0 && git push origin v0.1.0`.
+
 ## Third-party material
 
 The notes and clefs in `src/gen_gfx.h` are rendered from the Bravura music font,

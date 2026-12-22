@@ -1,0 +1,82 @@
+# Builds and tests every push to main and keeps the package as an artifact.
+# A tag v* also publishes the package as a release.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0        # tags: the package is named by "git describe"
+
+      - name: Compiler and library sources
+        run: scripts/deps.sh
+
+      - name: Compiler's commit
+        id: oscar64
+        run: echo "sha=$(git -C third_party/oscar64 rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        id: compiler
+        with:
+          path: third_party/oscar64/bin
+          key: oscar64-${{ runner.os }}-${{ runner.arch }}-${{ steps.oscar64.outputs.sha }}
+
+      - name: Build oscar64
+        if: steps.compiler.outputs.cache-hit != 'true'
+        run: make -j"$(nproc)" -C third_party/oscar64/make compiler
+
+      - name: Host checks and tests
+        run: make check test
+
+      - name: Program and package
+        run: make package
+
+      - name: What was built
+        run: |
+          {
+            echo "### $(git describe --tags --always)"
+            echo '```'
+            sha256sum build/coach.pgz build/piano-coach-*.zip
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: piano-coach
+          path: build/piano-coach-*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: piano-coach
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" "piano-coach-$GITHUB_REF_NAME.zip" --verify-tag --prerelease
+          --title "Piano Coach $GITHUB_REF_NAME" --notes-file .github/release-notes.md
