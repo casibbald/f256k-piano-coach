@@ -1,0 +1,2 @@
+pillow      # tools/make_gfx.py: draws the notes and clefs
+pyserial    # make upload: FoenixMgr talks to the USB debug port

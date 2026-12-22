@@ -1,0 +1,18 @@
+[submodule "third_party/oscar64"]
+	path = third_party/oscar64
+	url = https://github.com/sdwfrost/oscar64.git
+	branch = f256k-support
+	shallow = true
+	ignore = dirty
+[submodule "third_party/f256lib-oscar64"]
+	path = third_party/f256lib-oscar64
+	url = https://github.com/sdwfrost/f256lib-oscar64.git
+	branch = main
+	shallow = true
+	ignore = dirty
+[submodule "third_party/FoenixMgr"]
+	path = third_party/FoenixMgr
+	url = https://github.com/FoenixRetro/FoenixMgr.git
+	branch = master
+	shallow = true
+	ignore = dirty
