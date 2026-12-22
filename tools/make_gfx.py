@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 UNIT = 10
 SS = 16                # samples a pixel, each way
 STAFF = 16             # colour of a staff line
+PAPER = 18             # the paper, where the notation must not show through
 STEM = 2               # column of the stem in its sprite
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Bravura.otf")
 WHOLE, HALF, BLACK, G_CLEF, F_CLEF, FLAG_UP, FLAG_DOWN = (
@@ -70,7 +71,7 @@ def clef(glyph, width, top, below, line):
         for x in range(width):
             if row[x] < 9:
                 row[x] = STAFF
-    return rows
+    return [[v or PAPER for v in row] for row in rows]      # opaque: in Pieces the notes go by behind the clefs
 
 
 TREBLE_TOP, BASS_TOP = 16, 1
@@ -100,7 +101,7 @@ def preview(path):
         for j, row in enumerate(pics[name]):
             for i, v in enumerate(row):
                 if v and 0 <= x + i < 320 and 0 <= y + j < 180:
-                    im.putpixel((x + i, y + j), line if v == STAFF else tuple(p + (q - p) * v // 15 for p, q in zip(paper, ink)))
+                    im.putpixel((x + i, y + j), line if v == STAFF else paper if v == PAPER else tuple(p + (q - p) * v // 15 for p, q in zip(paper, ink)))
     for base in (72, 152):
         for k in range(5):
             for x in range(8, 312):
@@ -128,6 +129,7 @@ def main():
                  f"#define GFX_UNIT {UNIT}        /* pixels between two staff lines */\n"
                  f"#define GFX_SHADES 15      /* colours 1..15 run from nearly paper to ink */\n"
                  f"#define GFX_STAFF {STAFF}       /* the staff lines' colour */\n"
+                 f"#define GFX_PAPER {PAPER}       /* the paper's */\n"
                  f"#define GFX_TREBLE_TOP {TREBLE_TOP}  /* row of the clef's picture that goes on the top line */\n"
                  f"#define GFX_BASS_TOP {BASS_TOP}\n\n")
         fh.write("\n".join(table(n, r) for n, r in PICTURES) + "\n#endif\n")

@@ -119,7 +119,7 @@ What v1 must not close off:
 | --- | --- | --- |
 | Q1 | Is the K2 powered yet? Hardware testing needs a power supply. | M0 |
 | Q2 | *Answered:* Yamaha Piaggero NP-15, 61 keys, USB TO HOST only. Needs a USB MIDI host box between it and the K2 (see "The keyboard" in the hardware document). Still open: which box, and whether it accepts the NP-15. | M0 |
-| Q3 | Which FPGA core is loaded, and does it expose the K2-only 640x480 graphics modes to a 6502 program? | Notation resolution |
+| Q3 | *Decided (22 Dec 2026):* the graphics are 320x240 with shaded edges. No core or tool we could find offers 640x480 bitmaps, tiles or sprites: the manual, the Foenijs emulator and the MAME driver for the K2's Core2x all draw them at 320x240. Reopen if Foenix names a register for it. | - |
 | Q4 | Which of the two DIN sockets is IN and which is OUT? | M0 |
 | Q5 | Do the emulators (Foenijs, junior-emulator) model the MIDI UART and SAM2695? If not, sound and MIDI input are hardware-only tests. | Test plan |
 | Q6 | CPU clock and timer 0 rate on the K2 as shipped. | Clock maths |

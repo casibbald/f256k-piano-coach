@@ -3,6 +3,7 @@
 
     build/piano-coach-<version>.zip      (<version>: git describe - a tag, or the commit)
         coach.pgz       the program
+        *.pcs           the pieces it plays
         README.txt      how to start it in either place, the keys, what to report
         LICENSES.txt    the notices of what is built into it
 
@@ -20,6 +21,7 @@ README = """\
 PIANO COACH for the Foenix F256K2 - test build {version}
 
 A typing tutor for music: a note appears on the staff, you name it or play it.
+Then a first piece, Ode to Joy: the music waits for you to play the right note.
 So far it has only run in an emulator.  If you have the real machine, you may be the
 first to try it, so anything you see is useful - including "it did nothing".
 
@@ -30,13 +32,13 @@ IN AN EMULATOR (nothing to install)
      "F256K2" under the screen.
   2. It needs a memory card to save the program on.  If none is inserted, open
      "Card Library", make one with "New Card", and press "Insert".
-  3. Drag coach.pgz onto "Drop here to save and run".
+  3. Drag coach.pgz and ode.pcs together onto "Drop here to save and run".
   4. Click on the screen, so that it gets your key presses.
 
 
 ON AN F256K2
 
-  1. Copy coach.pgz to the top folder of the SD card (FAT32).
+  1. Copy coach.pgz and ode.pcs to the top folder of the SD card (FAT32).
   2. At the BASIC prompt type
 
          /- coach.pgz
@@ -54,6 +56,9 @@ KEYS
             S who makes the sound when you play a MIDI keyboard: the K2 or the keyboard
   Playing   C D E F G A B name the note, or play it      SPACE pause
             H hints on or off     Q back to the menu
+  A piece   M in the menu starts it.  Play the lit keys, or press the notes' letters.
+            W wait for you, or listen     R right, left or both hands
+            UP/DOWN speed     SPACE pause     RETURN from the start     Q menu
 
   With hints on, the letter of the note flashes.  A level is passed with 90% right and
   hints off.  Best results are kept in coach.dat on the card.
@@ -89,14 +94,15 @@ def licences():
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: make_package.py coach.pgz")
+    if len(sys.argv) < 2:
+        sys.exit("usage: make_package.py coach.pgz [piece.pcs ...]")
     name = version()
     path = os.path.join(ROOT, "build", f"piano-coach-{name}.zip")
-    with open(sys.argv[1], "rb") as fh:
-        program = fh.read()
-    files = [("coach.pgz", program),
-             ("README.txt", README.format(version=name, repo=REPO).replace("\n", "\r\n").encode()),
+    files = []
+    for source in sys.argv[1:]:
+        with open(source, "rb") as fh:
+            files.append((os.path.basename(source), fh.read()))
+    files += [("README.txt", README.format(version=name, repo=REPO).replace("\n", "\r\n").encode()),
              ("LICENSES.txt", licences().replace("\r\n", "\n").replace("\n", "\r\n").encode())]
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for member, data in files:

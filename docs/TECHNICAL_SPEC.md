@@ -149,8 +149,10 @@ notehead about 7 x 5: plain but readable. If the K2's 640x480 graphics are reach
 
 ## 8. Song file
 
-One file per piece, written by the converter, little-endian, read in sections. Final
-byte layout is fixed in M3 together with the converter's tests; the content is:
+One file per piece, written by the converter, little-endian, read in sections. The layout
+as built is described at the top of `tools/convert.py`; it holds the header, title and
+composer, events, tile map and tiles. Bars and steps are worked out by the program. The
+full content planned is:
 
 | Section | Holds |
 | --- | --- |

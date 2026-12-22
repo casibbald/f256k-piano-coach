@@ -132,8 +132,8 @@ Options on top of any mode:
 
 A **step** is every note of the practised hand or hands that starts at the same moment.
 
-* **Wait mode.** A step is done when all its pitches are down together, each pressed
-  after the step became current. A key that is not in the step lights red and counts as
+* **Wait mode.** A step is done when each of its pitches has been pressed since the step
+  became current, in any order; they need not be held together. A key that is not in the step lights red and counts as
   a wrong note; it does not block. Releases are not judged.
 * **Tempo mode.** A note within 60 ms of its time is *on time*; within 150 ms *early*
   or *late*; outside that, or never played, *missed*. Windows are fixed in real time,

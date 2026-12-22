@@ -1,0 +1,18 @@
+title: Ode to Joy
+composer: Ludwig van Beethoven, 1824
+arrangement: Charles Sibbald, for this project
+source: the theme of the Ninth Symphony's last movement (public domain), written out for this project
+licence: same as this repository
+tempo: 100
+meter: 4/4
+key: 0
+
+# pitch:beats, bars apart with |
+R: e4:1 e4:1 f4:1 g4:1 | g4:1 f4:1 e4:1 d4:1 | c4:1 c4:1 d4:1 e4:1 | e4:1.5 d4:.5 d4:2
+L: c3:4 | g3:4 | c3:4 | g3:4
+R: e4:1 e4:1 f4:1 g4:1 | g4:1 f4:1 e4:1 d4:1 | c4:1 c4:1 d4:1 e4:1 | d4:1.5 c4:.5 c4:2
+L: c3:4 | g3:4 | c3:4 | g3:2 c3:2
+R: d4:1 d4:1 e4:1 c4:1 | d4:1 e4:.5 f4:.5 e4:1 c4:1 | d4:1 e4:.5 f4:.5 e4:1 d4:1 | c4:1 d4:1 g4:2
+L: g3:4 | g3:2 c3:2 | g3:4 | c3:2 g3:2
+R: e4:1 e4:1 f4:1 g4:1 | g4:1 f4:1 e4:1 d4:1 | c4:1 c4:1 d4:1 e4:1 | d4:1.5 c4:.5 c4:2
+L: c3:4 | g3:4 | c3:4 | g3:2 c3:2

@@ -6,11 +6,15 @@ OSCAR64 ?= third_party/oscar64/bin/oscar64
 F256LIB ?= third_party/f256lib-oscar64/f256lib
 HOSTFLAGS := -std=c99 -Wall -Wextra -pedantic -Werror -O2
 
-CORE    := src/midi_parse.c src/clock.c src/drill.c
-HEADERS := src/midi_parse.h src/clock.h src/drill.h
-TESTS   := midi_parse clock drill
+CORE    := src/midi_parse.c src/clock.c src/drill.c src/practice.c
+HEADERS := src/midi_parse.h src/clock.h src/drill.h src/practice.h
+TESTS   := midi_parse clock drill practice
 PGZ     := build/coach.pgz
 SD      := build/sd
+PIECES  := $(SD)/ode.pcs
+# The Python that draws (it needs Pillow): the repo's own environment, made when missing.
+DRAW_PY ?= .venv/bin/python
+DRAW_ENV := $(if $(filter .venv/%,$(DRAW_PY)),.venv)
 
 .PHONY: gfx deps toolchain check test f256k package upload clean
 
@@ -23,9 +27,9 @@ toolchain: deps
 
 # The pictures (notes, clefs) as C tables, rendered from the Bravura music font.  The
 # result is kept in the repository: only needed after changing tools/make_gfx.py.
-gfx: .venv
+gfx: $(DRAW_ENV)
 	@mkdir -p build
-	.venv/bin/python tools/make_gfx.py src/gen_gfx.h --png build/gfx.png
+	$(DRAW_PY) tools/make_gfx.py src/gen_gfx.h --png build/gfx.png
 
 .venv: requirements.txt
 	python3 -m venv .venv
@@ -37,27 +41,34 @@ check:
 	$(HOSTCC) $(HOSTFLAGS) -fsyntax-only $(CORE)
 
 # The core's rules, run on the host.
-test: $(TESTS:%=build/%_test)
+test: $(TESTS:%=build/%_test) $(DRAW_ENV)
 	@for t in $(TESTS); do build/$${t}_test || exit 1; done
+	$(DRAW_PY) tests/convert_test.py
 
 build/%_test: tests/%_test.c src/%.c src/%.h tests/check.h
 	@mkdir -p build
-	$(HOSTCC) $(HOSTFLAGS) -o $@ $< src/$*.c
+	$(HOSTCC) $(HOSTFLAGS) -o $@ $< $(filter-out %_test.c,$(filter %.c,$^))
+
+build/practice_test: src/clock.c src/clock.h
 
 # The program, and what goes on the SD card ($(SD)/: copy it to the card, start "/- coach.pgz").
-f256k: $(SD)/coach.pgz
+f256k: $(SD)/coach.pgz $(PIECES)
 $(SD)/coach.pgz: $(PGZ)
 	@mkdir -p $(SD)
 	cp $(PGZ) $@
 
-$(PGZ): src/f256k_main.c src/gen_gfx.h $(CORE) $(HEADERS) tools/pgz_split.py
+# A piece: checked, engraved and packed by the converter.
+$(SD)/ode.pcs: songs/ode-to-joy.notes tools/convert.py tools/make_gfx.py | $(DRAW_ENV)
+	$(DRAW_PY) tools/convert.py $< $@
+
+$(PGZ): src/f256k_main.c src/f256k_piece.c src/gen_gfx.h $(CORE) $(HEADERS) tools/pgz_split.py
 	@mkdir -p build
 	$(OSCAR64) -tm=f256k -n -i=$(F256LIB) -o=build/coach.raw.pgz $<
 	$(PYTHON) tools/pgz_split.py build/coach.raw.pgz $@
 
 # The program with a README as build/piano-coach-<tag or commit>.zip, for anyone to try.
-package: $(PGZ)
-	$(PYTHON) tools/make_package.py $(PGZ)
+package: f256k
+	$(PYTHON) tools/make_package.py $(SD)/coach.pgz $(PIECES)
 
 # Over the USB debug port.
 upload: $(PGZ)

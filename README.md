@@ -8,6 +8,8 @@ until you have it.
 
 ![A drill: notes travel right to left, the hint flashes the letter D](docs/images/screen-drill.png)
 
+![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard](docs/images/screen-piece.png)
+
 | Choosing a level | A missed note shows its name |
 | --- | --- |
 | ![The menu: six levels, pace, hints, MIDI options](docs/images/screen-menu.png) | ![A missed low C in orange with its name under it](docs/images/screen-missed.png) |
@@ -15,15 +17,16 @@ until you have it.
 *Screenshots from the Foenijs emulator, F256K2 model.*
 
 **Status:** the Note Trainer runs in the Foenijs emulator (F256K2 model): six levels, two
-paces, hints, answers by letter or MIDI key. Not yet run on the real machine. Pieces are
-not started.
+paces, hints, answers by letter or MIDI key. So does the first piece, "Ode to Joy": the
+notation scrolls and waits for the right notes, right, left or both hands, or plays
+itself. Not yet run on the real machine.
 
 ## Building
 
 ```sh
 make deps toolchain   # once: oscar64, f256lib-oscar64, FoenixMgr
 make check test       # the portable core, on the host
-make f256k            # build/sd/coach.pgz: copy to the SD card, start with "/- coach.pgz"
+make f256k            # build/sd/: copy to the SD card, start with "/- coach.pgz"
 ```
 
 ## Documents
@@ -42,6 +45,18 @@ make f256k            # build/sd/coach.pgz: copy to the SD card, start with "/- 
   There is no fallback path for those machines.
 * **MIDI in, not a microphone.** The coach reads note events from a keyboard. It does
   not listen to an acoustic piano.
+
+## Adding a piece
+
+A piece is a `.notes` text file (see `songs/ode-to-joy.notes`) or a MIDI file with a
+`.json` beside it for title, composer, source and licence, which are required.
+
+```sh
+.venv/bin/python tools/convert.py songs/NAME.mid build/sd/NAME.pcs --png build/strip.png
+```
+
+The converter draws the notation; `--png` shows it. The program opens `ode.pcs` only, so far.
+Not drawn yet: key signatures, beams, triplets and notes shorter than an eighth.
 
 ## Trying it
 

@@ -16,6 +16,7 @@
 
 #include "midi_parse.h"
 #include "drill.h"
+#include "practice.h"
 #include "gen_gfx.h"
 
 /* ---- the screen: 320 x 240 graphics under 80 x 30 text ---- */
@@ -66,6 +67,7 @@
 #define SCREEN_MENU     0
 #define SCREEN_PLAY     1
 #define SCREEN_RESULT   2
+#define SCREEN_PIECE    3
 
 #define SAVE_FILE       "coach.dat"
 #define SAVE_MAGIC      0xc1
@@ -173,6 +175,7 @@ static void display_init(void)
 	graphicsSetBorderRGB(0xf2, 0xee, 0xe0);
 	ink_ramp(CLUT_INK, 0x18, 0x18, 0x30);
 	graphicsDefineColor(CLUT_INK, G_STAFF, 0x58, 0x58, 0x68);
+	graphicsDefineColor(CLUT_INK, GFX_PAPER, 0xf2, 0xee, 0xe0);
 	graphicsDefineColor(CLUT_INK, G_MARK, 0xe0, 0x90, 0x90);
 	ink_ramp(CLUT_RIGHT, 0x10, 0xa0, 0x38);
 	ink_ramp(CLUT_WRONG, 0xd8, 0x20, 0x20);
@@ -326,6 +329,8 @@ static void sound_init(void)
 	{
 		POKE(MIDI_FIFO, 0xc0);                /* channel 1: the piano */
 		POKE(MIDI_FIFO, 0);
+		POKE(MIDI_FIFO, 0xc1);                /* and 2, the coach's */
+		POKE(MIDI_FIFO, 0);
 	}
 }
 
@@ -409,7 +414,7 @@ static void menu_show(void)
 	}
 	else
 		put(4, 26, "No MIDI on this machine: answer with the letter keys", T_DIM, T_PAPER);
-	put(4, 28, "Press 1 to 6 to start", T_INK, T_PAPER);
+	put(4, 28, "Press 1 to 6 to start, or M to play a piece: Ode to Joy", T_INK, T_PAPER);
 }
 
 static void stats_show(void)
@@ -633,6 +638,8 @@ static void drill_events(void)
 		result_show();
 }
 
+#include "f256k_piece.c"
+
 /* ---- keys ---- */
 static void key_pressed(char c)
 {
@@ -647,6 +654,15 @@ static void key_pressed(char c)
 		{
 			level = (byte)(c - '1');
 			play_show();
+		}
+		else if (c == 'm')
+		{
+			row_clear(28, T_PAPER);
+			put(4, 28, "Loading ...", T_INK, T_PAPER);
+			if (piece_load())
+				piece_show();
+			else
+				put(4, 28, PIECE_FILE " is not on the card, or is damaged", T_MISSED, T_PAPER);
 		}
 		else if (c == 'p')
 		{
@@ -684,6 +700,9 @@ static void key_pressed(char c)
 			l = (byte)(c >= 'c' ? c - 'c' : c - 'a' + 5);
 			drill_answer_letter(&trainer, l);
 		}
+		break;
+	case SCREEN_PIECE:
+		piece_key(c);
 		break;
 	default:
 		if (c == 'h')
@@ -742,6 +761,8 @@ static void midi_poll(void)
 				sam(0x90, ev.a, ev.b);
 			if (screen == SCREEN_PLAY && !paused)
 				drill_answer_key(&trainer, ev.a);
+			else if (screen == SCREEN_PIECE && !paused)
+				piece_answer(ev.a, practice_key(&coach, ev.a));
 		}
 		else if (ev.type == MIDI_EV_KEY_UP)
 		{
@@ -783,9 +804,13 @@ int main(int argc, char *argv[])
 			sound_frame();
 			if (screen == SCREEN_PLAY && !paused)
 				drill_tick(&trainer);
+			else if (screen == SCREEN_PIECE && !paused)
+				practice_frame(&coach, 16667ul);
 		}
 		while (--gone);
-		if (screen == SCREEN_PLAY)
+		if (screen == SCREEN_PIECE)
+			piece_frame();
+		else if (screen == SCREEN_PLAY)
 		{
 			drill_events();
 			if (screen == SCREEN_PLAY)
@@ -799,4 +824,6 @@ int main(int argc, char *argv[])
 }
 
 #include "midi_parse.c"
+#include "clock.c"
+#include "practice.c"
 #include "drill.c"
