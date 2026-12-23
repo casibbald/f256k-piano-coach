@@ -51,8 +51,8 @@ def head(glyph):
     return shades(24, 24, glyph, 12.5, 12.5, centred=True)
 
 
-def stem(up, flag):
-    rows = shades(32, 32, FLAG_UP if up else FLAG_DOWN, STEM, 0 if up else 32) if flag else [[0] * 32 for _ in range(32)]
+def stem(up, flag, glyph=None):
+    rows = shades(32, 32, glyph or (FLAG_UP if up else FLAG_DOWN), STEM, 0 if up else 32) if flag else [[0] * 32 for _ in range(32)]
     for row in rows:
         row[STEM] = 15
         side = STEM + 1 if up else STEM - 1             # a little over one pixel wide, on the side away from the head
@@ -91,12 +91,13 @@ MARKS = [[[15 * int(c == "#") for c in row] for row in mark.split()] for mark in
     "....#... ....##.. #######. ######## #######. ....##.. ....#... ........",
     "##....## .##..##. ..####.. ...##... ..####.. .##..##. ##....## ........")]
 
-# C D E F G A B and the sharp sign, 5 x 7: the names on the keys and under the notes.
+# C D E F G A B, the sharp sign and the flat, 5 x 7: the names on the keys and under the notes.
 LETTERS = [[[int(c == "#") for c in row] for row in letter.split()] for letter in (
     ".###. #...# #.... #.... #.... #...# .###.", "####. #...# #...# #...# #...# #...# ####.",
     "##### #.... #.... ####. #.... #.... #####", "##### #.... #.... ####. #.... #.... #....",
     ".###. #...# #.... #.### #...# #...# .###.", ".###. #...# #...# ##### #...# #...# #...#",
-    "####. #...# #...# ####. #...# #...# ####.", ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.")]
+    "####. #...# #...# ####. #...# #...# ####.", ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.",
+    "#.... #.... #.##. ##..# #...# ##..# #.##.")]
 
 TREBLE_TOP, BASS_TOP = 16, 1
 FAR = 0x070000                   # after the tiles of a piece: the program's own 40 KB are for code

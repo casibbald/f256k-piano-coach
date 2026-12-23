@@ -10,6 +10,10 @@ until you have it.
 
 ![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard, with letters on the keys and under the notes; bars 1 and 2 are being repeated](docs/images/screen-piece.png)
 
+![The pieces, by level, with the stars earned](docs/images/screen-pieces.png)
+
+![Minuet in G in Tempo mode: key signature, beams, both hands](docs/images/screen-minuet.png)
+
 ![Results: three stars for playing it in time at full speed](docs/images/screen-results.png)
 
 | Choosing a level | A missed note shows its name |
@@ -19,8 +23,8 @@ until you have it.
 *Screenshots from the Foenijs emulator, F256K2 model.*
 
 **Status:** the Note Trainer runs in the Foenijs emulator (F256K2 model): six levels, two
-paces, hints, answers by letter or MIDI key. So does the first piece, "Ode to Joy": the
-notation scrolls and waits for the right notes, right, left or both hands, or plays
+paces, hints, answers by letter or MIDI key. So do eight pieces, from "Au clair de la
+lune" to "Fur Elise": the notation scrolls and waits for the right notes, right, left or both hands, or plays
 itself. K puts letters on the keys, N puts them under the notes.
 LEFT and RIGHT go a bar at a time, L repeats a range of bars, M is the metronome with a
 bar counted in. In Tempo mode the music does not wait: every note is on time, early, late
@@ -53,15 +57,17 @@ make f256k            # build/sd/: copy to the SD card, start with "/- coach.pgz
 
 ## Adding a piece
 
-A piece is a `.notes` text file (see `songs/ode-to-joy.notes`) or a MIDI file with a
+A piece is a `.notes` text file (see `songs/ode.notes`) or a MIDI file with a
 `.json` beside it for title, composer, source and licence, which are required.
 
 ```sh
 .venv/bin/python tools/convert.py songs/NAME.mid build/sd/NAME.pcs --png build/strip.png
 ```
 
-The converter draws the notation; `--png` shows it. The program opens `ode.pcs` only, so far.
-Not drawn yet: key signatures, beams, triplets and notes shorter than an eighth.
+The converter draws the notation; `--png` shows it. `make f256k` converts everything in
+`songs/`, and the program lists every `.pcs` file on the card (up to 16; names of up to 15
+characters). It draws key signatures up to four sharps or flats, accidentals, beams, and
+notes from whole to sixteenth. Not drawn yet: triplets, and two voices in one hand.
 
 ## Trying it
 

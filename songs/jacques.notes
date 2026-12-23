@@ -1,0 +1,21 @@
+title: Frere Jacques, a round
+composer: French round
+arrangement: Charles Sibbald, for this project
+source: the round (18th century, public domain), written out for this project
+licence: same as this repository
+level: 2
+tempo: 108
+meter: 4/4
+key: -1
+
+# pitch:beats (quarters), bars apart with |
+R: f4:1 g4:1 a4:1 f4:1 | f4:1 g4:1 a4:1 f4:1
+L: r:4 | r:4
+R: a4:1 bb4:1 c5:2 | a4:1 bb4:1 c5:2
+L: f3:1 g3:1 a3:1 f3:1 | f3:1 g3:1 a3:1 f3:1
+R: c5:.5 d5:.5 c5:.5 bb4:.5 a4:1 f4:1 | c5:.5 d5:.5 c5:.5 bb4:.5 a4:1 f4:1
+L: a3:1 bb3:1 c4:2 | a3:1 bb3:1 c4:2
+R: f4:1 c4:1 f4:2 | f4:1 c4:1 f4:2
+L: c4:.5 d4:.5 c4:.5 bb3:.5 a3:1 f3:1 | c4:.5 d4:.5 c4:.5 bb3:.5 a3:1 f3:1
+R: f4:1 c4:1 f4:2 | f4:1 c4:1 f4:2
+L: f3:1 c3:1 f3:2 | f3:1 c3:1 f3:2

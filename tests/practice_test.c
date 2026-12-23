@@ -287,5 +287,20 @@ int main(void)
 		CHECK(practice_worst(&p, bars) == 1 && bars[0] == 2);
 	}
 
+	/* a beat that is not a quarter; a black key by its flat name */
+	{
+		static const struct piece_event three[] = { { 0, 48, 70, R }, { 144, 48, 61, R } };
+
+		practice_start(&p, three, marks, 2, 288, 144, 96, 500000ul, PRACTICE_WAIT, R);
+		p.beat_ticks = 48;
+		p.metronome = p.flats = 1;
+		practice_range(&p, 0, 288, 0);
+		clicks = accents = 0;
+		run(44);
+		CHECK(clicks == 3 && accents == 1);
+		CHECK(practice_letter(&p, 5) == 0 && practice_letter(&p, 6) == 70);
+		CHECK(practice_name(61, 0) == 0 && practice_name(61, 1) == 1);
+	}
+
 	CHECK_DONE("practice");
 }

@@ -48,6 +48,8 @@ struct practice
 	uint16_t n_events, end, bar;        /* bar: ticks a bar; pieces and ranges start on one */
 	uint16_t from, to;          /* what is being played: the whole piece, or the bars being repeated */
 	uint8_t  mode, hands, any_octave, done, loop, metronome;
+	uint8_t  flats;             /* black keys are written as flats: which letter answers for them */
+	uint16_t beat_ticks;        /* a beat of the metronome: a quarter, unless the caller sets it after practice_start() */
 	uint8_t  slowest;           /* the slowest speed used, in percent: what the score is worth */
 	uint8_t  skipped;           /* not the whole piece, or not straight through */
 	struct song_clock clock;
@@ -88,6 +90,7 @@ uint8_t practice_letter(struct practice *p, uint8_t letter);    /* the pitch it 
 uint8_t practice_next_sound(struct practice *p);                /* 0: no more; else a pitch, with bit 7 to stop it */
 uint8_t practice_click(struct practice *p);                     /* a beat to sound now: 0 none, 1, 2 for a bar's first */
 void    practice_silence(struct practice *p);                   /* stop everything the coach holds */
+uint8_t practice_name(uint8_t pitch, uint8_t flats);            /* the letter a pitch is written with, 0 = C */
 uint8_t practice_accuracy(const struct practice *p);            /* percent; in Tempo a badly timed note is half right */
 uint8_t practice_stars(const struct practice *p);               /* 0 to 3 */
 uint8_t practice_worst(const struct practice *p, uint8_t bars[PRACTICE_WORST]);     /* how many; bars from 1, the worst first */

@@ -73,6 +73,7 @@
 #define SCREEN_PLAY     1
 #define SCREEN_RESULT   2
 #define SCREEN_PIECE    3
+#define SCREEN_LIST     4
 
 #define SAVE_FILE       "coach.dat"
 #define SAVE_MAGIC      0xc1
@@ -354,6 +355,8 @@ static void best_load(void)
 	fileClose(fd);
 }
 
+/* Making a new file spoils the first characters on the screen (seen in the Foenijs
+ * emulator, which runs the real kernel): draw the title again after a save. */
 static void best_save(void)
 {
 	byte buffer[1 + sizeof(best)];
@@ -419,7 +422,7 @@ static void menu_show(void)
 	}
 	else
 		put(4, 26, "No MIDI on this machine: answer with the letter keys", T_DIM, T_PAPER);
-	put(4, 28, "Press 1 to 6 to start, or M to play a piece: Ode to Joy", T_INK, T_PAPER);
+	put(4, 28, "Press 1 to 6 to start, or M for music: pieces to play", T_INK, T_PAPER);
 }
 
 static void stats_show(void)
@@ -481,6 +484,7 @@ static void result_show(void)
 		b->accuracy = accuracy;
 		b->per_minute = (byte)(per_minute > 255 ? 255 : per_minute);
 		best_save();
+		title(0);
 	}
 	rows_clear(1, 29, T_PAPER);
 	col = put(4, 5, "Level ", T_INK, T_PAPER);
@@ -662,14 +666,7 @@ static void key_pressed(char c)
 			play_show();
 		}
 		else if (c == 'm')
-		{
-			row_clear(28, T_PAPER);
-			put(4, 28, "Loading ...", T_INK, T_PAPER);
-			if (piece_load())
-				piece_show();
-			else
-				put(4, 28, PIECE_FILE " is not on the card, or is damaged", T_MISSED, T_PAPER);
-		}
+			list_show();
 		else if (c == 'p')
 		{
 			pace = pace == DRILL_CALM ? DRILL_FLOW : DRILL_CALM;
@@ -709,6 +706,9 @@ static void key_pressed(char c)
 		break;
 	case SCREEN_PIECE:
 		piece_key(c);
+		break;
+	case SCREEN_LIST:
+		list_key(c);
 		break;
 	default:
 		if (c == 'h')

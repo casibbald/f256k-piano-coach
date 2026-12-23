@@ -1,0 +1,19 @@
+title: Jingle Bells
+composer: James Lord Pierpont, 1857
+arrangement: Charles Sibbald, for this project
+source: the chorus of the song of 1857 (public domain), written out for this project
+licence: same as this repository
+level: 2
+tempo: 120
+meter: 4/4
+key: 0
+
+# pitch:beats (quarters), bars apart with |
+R: e4:1 e4:1 e4:2 | e4:1 e4:1 e4:2 | e4:1 g4:1 c4:1.5 d4:.5 | e4:4
+L: c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:2
+R: f4:1 f4:1 f4:1.5 f4:.5 | f4:1 e4:1 e4:1 e4:.5 e4:.5 | e4:1 d4:1 d4:1 e4:1 | d4:2 g4:2
+L: f2:1 a2+c3:1 f2:1 a2+c3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | g2:1 b2+f3:1 g2:1 b2+f3:1 | g2:1 b2+f3:1 g2:2
+R: e4:1 e4:1 e4:2 | e4:1 e4:1 e4:2 | e4:1 g4:1 c4:1.5 d4:.5 | e4:4
+L: c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | c3:1 e3+g3:1 c3:2
+R: f4:1 f4:1 f4:1.5 f4:.5 | f4:1 e4:1 e4:1 e4:.5 e4:.5 | g4:1 g4:1 f4:1 d4:1 | c4:4
+L: f2:1 a2+c3:1 f2:1 a2+c3:1 | c3:1 e3+g3:1 c3:1 e3+g3:1 | g2:1 b2+f3:1 g2:1 b2+f3:1 | c3+e3+g3:4

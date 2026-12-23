@@ -133,6 +133,9 @@ level maps, turned on its side.
 
 * Scroll position is `song_tick * pixels_per_quarter / ppq` minus the playhead's x.
   Seeking, looping and Wait mode are just different values of it.
+* Pages: a tile map wider than 255 is not shown (seen in Foenijs), so a longer strip is
+  cut into pages of 248 columns, each starting 224 after the one before. The program
+  moves the map's address when the playhead passes from one to the next.
 * Size: at 32 pixels per quarter note and a 16-tile-high strip, 100 bars of 4/4 is
   1600 x 16 map entries, about 51 KB, held in far memory.
 * The strip repeats clef and key signature in a fixed column at the left edge, drawn in

@@ -50,9 +50,9 @@
 #define GFX_MARKS_W 8
 #define GFX_MARKS_H 32
 
-/* letters: 5 x 56 */
+/* letters: 5 x 63 */
 #define GFX_LETTERS_W 5
-#define GFX_LETTERS_H 56
+#define GFX_LETTERS_H 63
 static const uint8_t gfx_letters[] = {
 	0,1,1,1,0,
 	1,0,0,0,1,
@@ -110,6 +110,13 @@ static const uint8_t gfx_letters[] = {
 	1,1,1,1,1,
 	0,1,0,1,0,
 	0,1,0,1,0,
+	1,0,0,0,0,
+	1,0,0,0,0,
+	1,0,1,1,0,
+	1,1,0,0,1,
+	1,0,0,0,1,
+	1,1,0,0,1,
+	1,0,1,1,0,
 };
 
 #endif

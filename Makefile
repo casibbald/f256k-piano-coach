@@ -11,7 +11,7 @@ HEADERS := src/midi_parse.h src/clock.h src/drill.h src/practice.h
 TESTS   := midi_parse clock drill practice
 PGZ     := build/coach.pgz
 SD      := build/sd
-PIECES  := $(SD)/ode.pcs
+PIECES  := $(patsubst songs/%.notes,$(SD)/%.pcs,$(wildcard songs/*.notes))
 # The Python that draws (it needs Pillow): the repo's own environment, made when missing.
 DRAW_PY ?= .venv/bin/python
 DRAW_ENV := $(if $(filter .venv/%,$(DRAW_PY)),.venv)
@@ -58,7 +58,7 @@ $(SD)/coach.pgz: $(PGZ)
 	cp $(PGZ) $@
 
 # A piece: checked, engraved and packed by the converter.
-$(SD)/ode.pcs: songs/ode-to-joy.notes tools/convert.py tools/make_gfx.py | $(DRAW_ENV)
+$(SD)/%.pcs: songs/%.notes tools/convert.py tools/make_gfx.py | $(DRAW_ENV)
 	$(DRAW_PY) tools/convert.py $< $@
 
 $(PGZ): src/f256k_main.c src/f256k_piece.c src/gen_gfx.h src/gen_gfx.bin $(CORE) $(HEADERS) tools/pgz_split.py

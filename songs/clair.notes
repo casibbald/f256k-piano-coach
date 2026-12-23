@@ -1,0 +1,19 @@
+title: Au clair de la lune
+composer: French folk song
+arrangement: Charles Sibbald, for this project
+source: the folk song (18th century, public domain), written out for this project
+licence: same as this repository
+level: 1
+tempo: 96
+meter: 4/4
+key: 0
+
+# pitch:beats (quarters), bars apart with |
+R: c4:1 c4:1 c4:1 d4:1 | e4:2 d4:2 | c4:1 e4:1 d4:1 d4:1 | c4:4
+L: c3:4 | c3:2 g3:2 | c3:2 g3:2 | c3:4
+R: c4:1 c4:1 c4:1 d4:1 | e4:2 d4:2 | c4:1 e4:1 d4:1 d4:1 | c4:4
+L: c3:4 | c3:2 g3:2 | c3:2 g3:2 | c3:4
+R: d4:1 d4:1 d4:1 d4:1 | a3:2 a3:2 | d4:1 c4:1 b3:1 a3:1 | g3:4
+L: g2:4 | f2:4 | d3:4 | g2:4
+R: c4:1 c4:1 c4:1 d4:1 | e4:2 d4:2 | c4:1 e4:1 d4:1 d4:1 | c4:4
+L: c3:4 | c3:2 g3:2 | c3:2 g3:2 | c3:4

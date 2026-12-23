@@ -21,7 +21,8 @@ README = """\
 PIANO COACH for the Foenix F256K2 - test build {version}
 
 A typing tutor for music: a note appears on the staff, you name it or play it.
-Then a first piece, Ode to Joy: the music waits for you to play the right note.
+Then pieces, from Au clair de la lune to Fur Elise: the music waits for you to play the
+right note, or keeps time and tells you how you did.
 So far it has only run in an emulator.  If you have the real machine, you may be the
 first to try it, so anything you see is useful - including "it did nothing".
 
@@ -32,13 +33,14 @@ IN AN EMULATOR (nothing to install)
      "F256K2" under the screen.
   2. It needs a memory card to save the program on.  If none is inserted, open
      "Card Library", make one with "New Card", and press "Insert".
-  3. Drag coach.pgz and ode.pcs together onto "Drop here to save and run".
+  3. Drag all the .pcs files onto "Drop files/folders here" in the SD Card panel.
+     Then drag coach.pgz onto "Drop here to save and run".
   4. Click on the screen, so that it gets your key presses.
 
 
 ON AN F256K2
 
-  1. Copy coach.pgz and ode.pcs to the top folder of the SD card (FAT32).
+  1. Copy coach.pgz and all the .pcs files to the top folder of the SD card (FAT32).
   2. At the BASIC prompt type
 
          /- coach.pgz
@@ -56,9 +58,9 @@ KEYS
             S who makes the sound when you play a MIDI keyboard: the K2 or the keyboard
   Playing   C D E F G A B name the note, or play it      SPACE pause
             H hints on or off     Q back to the menu
-  A piece   M in the menu starts it.  Play the lit keys, or press the notes' letters.
-            W wait for you, or listen     R right, left or both hands
-            UP/DOWN speed     SPACE pause     RETURN from the start     Q menu
+  Pieces    M in the menu lists them; press a piece's letter.  Play the lit keys, or press the notes' letters.
+            R right, left or both hands     UP/DOWN speed
+            SPACE pause     RETURN from the start     Q back to the list
             W goes round the modes: Wait (stops for you), Tempo (does not, and marks your
               timing), Listen
             LEFT/RIGHT a bar back or on     M metronome, with a bar counted in
@@ -66,7 +68,7 @@ KEYS
             K letters on the keys     N letters under the notes     H what to play next
 
   With hints on, the letter of the note flashes.  A level is passed with 90% right and
-  hints off.  Best results are kept in coach.dat on the card.
+  hints off.  Best results are kept on the card, in coach.dat and a .dat for each piece.
 
 
 WHAT TO REPORT, at {repo}/issues

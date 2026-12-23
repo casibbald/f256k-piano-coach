@@ -1,0 +1,19 @@
+title: Twinkle, Twinkle, Little Star
+composer: French tune, 1761
+arrangement: Charles Sibbald, for this project
+source: the tune Ah! vous dirai-je, Maman (public domain), written out for this project
+licence: same as this repository
+level: 1
+tempo: 96
+meter: 4/4
+key: 0
+
+# pitch:beats (quarters), bars apart with |
+R: c4:1 c4:1 g4:1 g4:1 | a4:1 a4:1 g4:2 | f4:1 f4:1 e4:1 e4:1 | d4:1 d4:1 c4:2
+L: c3:2 e3:2 | f3:2 e3:2 | d3:2 c3:2 | g2:2 c3:2
+R: g4:1 g4:1 f4:1 f4:1 | e4:1 e4:1 d4:2
+L: e3:2 d3:2 | c3:2 g2:2
+R: g4:1 g4:1 f4:1 f4:1 | e4:1 e4:1 d4:2
+L: e3:2 d3:2 | c3:2 g2:2
+R: c4:1 c4:1 g4:1 g4:1 | a4:1 a4:1 g4:2 | f4:1 f4:1 e4:1 e4:1 | d4:1 d4:1 c4:2
+L: c3:2 e3:2 | f3:2 e3:2 | d3:2 c3:2 | g2:2 c3:2

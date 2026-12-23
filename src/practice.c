@@ -170,7 +170,8 @@ void practice_start(struct practice *p, const struct piece_event *events, uint8_
 	p->sound_in = p->sound_out = 0;
 	for (i = 0; i < PRACTICE_VOICES; i++)
 		p->voice_pitch[i] = 0;
-	p->metronome = p->click = 0;
+	p->metronome = p->click = p->flats = 0;
+	p->beat_ticks = p->clock.ppq;
 	practice_range(p, 0, end, 0);
 }
 
@@ -268,10 +269,10 @@ static void practice_beats(struct practice *p)
 		return;                               /* that beat is the first of the next time round */
 	while (p->beat_next <= at)
 	{
-		p->beat = (uint8_t)(p->beat_next % p->bar / p->clock.ppq + 1);
+		p->beat = (uint8_t)(p->beat_next % p->bar / p->beat_ticks + 1);
 		if (p->metronome || (p->count && p->mode == PRACTICE_TEMPO))
 			p->click = p->beat == 1 ? 2 : 1;
-		p->beat_next += p->clock.ppq;
+		p->beat_next += p->beat_ticks;
 	}
 }
 
@@ -419,13 +420,18 @@ static uint8_t practice_asking(struct practice *p)
 	return p->left;
 }
 
+uint8_t practice_name(uint8_t pitch, uint8_t flats)
+{
+	static const uint8_t letters[2][12] = { { 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6 }, { 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6 } };
+
+	return letters[flats != 0][pitch % 12];
+}
+
 /* Is this the answer - a key, or the letter of one? */
 static uint8_t practice_is(const struct practice *p, uint8_t pitch, uint8_t answer, uint8_t by_letter)
 {
-	static const uint8_t letter_at[12] = { 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6 };
-
 	if (by_letter)
-		return letter_at[pitch % 12] == answer;
+		return practice_name(pitch, p->flats) == answer;
 	return p->any_octave ? pitch % 12 == answer % 12 : pitch == answer;
 }
 
