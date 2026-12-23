@@ -16,8 +16,8 @@ assert c.convert(meta, back)[0] == c.convert(meta, song)[0]
 
 data, strip, facts = c.convert(meta, song)
 ppq, ppx, tempo, end, bar, events, columns, tiles, lead = struct.unpack("<HHIHHHHHH", data[4:24])
-assert (data[:4], ppq, tempo, end, bar) == (b"PCS1", 96, 600000, 16 * 384, 384)
-assert len(data) == 88 + 6 * events + 2 * 15 * columns + 256 * tiles
+assert (data[:4], ppq, tempo, end, bar) == (b"PCS2", 96, 600000, 16 * 384, 384)
+assert len(data) == 88 + 6 * events + 2 * 2 * 15 * columns + 256 * tiles
 assert events == len(song["events"]) and facts["bars"] == 16
 
 one = "title: t\ncomposer: c\nsource: s\nlicence: l\ntempo: 60\nmeter: 4/4\n"
@@ -37,6 +37,7 @@ refused(one + "R: c4:3", "not 4")
 refused(one.replace("licence: l", "x: l") + "R: c4:4", "licence")
 refused(one + "R: c4:4 | c4:4\nL: c3:4", "end together")
 refused(one + "R: c8:4", "too high")
+refused(one + "R: b1:4", "too high or low")
 
 long_note = dict(song, events=[(0, 96, 60, 1), (288, 192, 64, 1)])     # over a bar line: tied, not lost
 c.convert(meta, long_note)

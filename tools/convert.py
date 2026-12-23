@@ -10,11 +10,12 @@ from a .json of the same name.  Hands: two tracks (or channels) with notes are r
 left; otherwise notes from middle C up are the right hand's (--split to change that).
 
 Out, little-endian:
-    "PCS1"; ticks a quarter u16 (96); pixels a quarter u16; tempo u32 (us a quarter);
+    "PCS2"; ticks a quarter u16 (96); pixels a quarter u16; tempo u32 (us a quarter);
     end tick u16; ticks a bar u16; events u16; map columns u16; tiles u16;
     strip x of tick 0 u16; title 32 bytes; composer 32 bytes
     events: tick u16, length u16, pitch u8, hand u8 (1 right, 2 left), by tick
     map: 15 rows of `columns` entries u16; tile 0 is empty
+    names: a second map of the same size, the letter under every note
     tiles: 256 bytes each, 16 x 16 pixels in make_gfx.py's colours
 
 The notation is drawn as one long strip, 240 pixels high, in which a note's place is its
@@ -31,7 +32,7 @@ import make_gfx as gfx
 PPQ = 96
 TREBLE, BASS = 114, 194          # rows of the staves' bottom lines: PIECE_* in src/f256k_piece.c are the same
 LEAD = 128                       # strip x of tick 0
-ROWS, TILE, MAX_TILES, MAX_EVENTS = 15, 16, 1024, 600
+ROWS, TILE, MAX_TILES, MAX_EVENTS, MAX_COLUMNS = 15, 16, 1024, 600, 819
 RIGHT, LEFT = 1, 2
 LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
 SHARP = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0]
@@ -312,11 +313,32 @@ def draw_chord(s, glyph, x, base, steps, pitches, kind, dot, used):
 
 
 PIC = dict(gfx.PICTURES)
+NAME_COLOUR = {RIGHT: 21, LEFT: 22}      # G_NAME_* in src/f256k_piece.c
 
 
-def tiles_of(s):
+def names(song, width, ppx):
+    """The letter of every note, straight below it: clear of the staff, or of the note when that is lower."""
+    s, chords = Strip(width), {}
+    for t, _, p, hand in song["events"]:
+        chords.setdefault((t, hand), []).append(p)
+    for (t, hand), pitches in chords.items():
+        base = TREBLE if hand == RIGHT else BASS
+        low = base - step_of(min(pitches), hand) * gfx.UNIT // 2
+        y = max(base + (18 if hand == RIGHT else 9), low + 8)
+        for p in sorted(pitches, reverse=True):              # a chord's letters one under the other, as its notes are
+            signs = [gfx.LETTERS[LETTER[p % 12]]] + ([gfx.LETTERS[7]] if SHARP[p % 12] else [])
+            x = LEAD + t * ppx // PPQ - (2 if len(signs) == 1 else 5)
+            for sign in signs:
+                s.put([[v * NAME_COLOUR[hand] for v in row] for row in sign], x, y)
+                x += 6
+            y += 8
+    return s
+
+
+def tiles_of(*strips):
+    """Both maps, one after the other, over one set of tiles."""
     tiles, number, grid = [bytes(256)], {bytes(256): 0}, []
-    for row in range(ROWS):
+    for s, row in [(s, row) for s in strips for row in range(ROWS)]:
         for col in range(s.w // TILE):
             t = b"".join(bytes(s.rows[row * TILE + j][col * TILE:(col + 1) * TILE]) for j in range(TILE))
             if t not in number:
@@ -335,14 +357,20 @@ def convert(meta, song, ppx=48):
     events = sorted(song["events"], key=lambda e: (e[0], e[3], e[2]))
     if not 0 < len(events) <= MAX_EVENTS:
         raise Bad(f"{len(events)} notes; 1 to {MAX_EVENTS} fit")
-    strip, end = engrave(dict(song, events=events), ppx)
+    if not all(36 <= p <= 96 for _, _, p, _ in events):
+        raise Bad("a note is too high or low for a 61-key keyboard (C2 to C7)")
+    song = dict(song, events=events)
+    strip, end = engrave(song, ppx)
+    if strip.w // TILE > MAX_COLUMNS:
+        raise Bad("too long")
     if end > 0xffff:
         raise Bad("too long")
-    tiles, grid = tiles_of(strip)
+    under = names(song, strip.w, ppx)
+    tiles, grid = tiles_of(strip, under)
 
     def name(text):
         return text.encode("ascii", "replace")[:31].ljust(32, b"\0")
-    out = b"PCS1" + struct.pack("<HHIHHHHHH", PPQ, ppx, song["tempo"], end, song["bar"], len(events), strip.w // TILE, len(tiles), LEAD)
+    out = b"PCS2" + struct.pack("<HHIHHHHHH", PPQ, ppx, song["tempo"], end, song["bar"], len(events), strip.w // TILE, len(tiles), LEAD)
     out += name(meta["title"]) + name(meta["composer"])
     out += b"".join(struct.pack("<HHBB", *e) for e in events)
     out += struct.pack(f"<{len(grid)}H", *grid) + b"".join(tiles)

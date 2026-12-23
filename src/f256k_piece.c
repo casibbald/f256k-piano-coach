@@ -4,7 +4,9 @@
 
 #define PIECE_FILE      "ode.pcs"
 #define PIECE_TILES     0x030000ul        /* four sets of 256 tiles */
-#define PIECE_MAP       0x024000ul
+#define PIECE_MAP       0x024000ul        /* the notation */
+#define PIECE_NAMES     0x02a000ul        /* the letters under the notes */
+#define PIECE_COLUMNS   819
 #define PIECE_BAND      0x023000ul        /* one 16 x 16 sprite in the band's colour */
 #define PIECE_MAX       600
 #define PIECE_ROWS      15
@@ -13,15 +15,19 @@
 #define PIECE_BASS_Y    194
 #define PLAYHEAD_X      100
 #define CLEF_BOX_W      50
-#define KEYS_X          4
+#define KEYS_X          16                /* 61 keys, C2 to C7, as on the keyboard this is for */
+#define KEY_W           8
 #define KEYS_Y          11
 #define KEYS_H          36
-#define N_KEYS          88
-#define FIRST_KEY       21
+#define N_WHITE         36
+#define N_KEYS          61
+#define FIRST_KEY       36
 
 #define G_PAPER         GFX_PAPER
 #define G_BAND          19
 #define G_BLACK         20
+#define G_NAME_RIGHT    21                /* the letters under the notes, in the colours of the keys (convert.py) */
+#define G_NAME_LEFT     22
 #define G_KEY           32                /* a colour for every key: lighting one is one change of colour */
 #define SPR_BAND(i)     (DRILL_SLOTS * 4 + (i))
 #define N_BAND          10
@@ -50,6 +56,7 @@ static struct piece_event piece_events[PIECE_MAX];
 static struct practice    coach;
 static byte piece_loaded, piece_mode = PRACTICE_WAIT, piece_hands = PRACTICE_RIGHT, piece_scale = 100;
 static byte key_shown[N_KEYS], good_key, good_frames, bad_key, bad_frames;
+static byte key_names = 1, note_names = 1;
 static byte piece_ended, asked_stale;
 static uint16_t shown_bar, piece_right, piece_wrong;
 static byte load_buf[240];
@@ -106,9 +113,10 @@ static byte piece_load(void)
 	if (!fd)
 		return 0;
 	if (fileRead(&piece, 1, sizeof(piece), fd) == (int16_t)sizeof(piece) && piece.magic[0] == 'P' && piece.magic[1] == 'C'
-	    && piece.magic[2] == 'S' && piece.magic[3] == '1' && piece.n_events <= PIECE_MAX && piece.n_tiles <= 1024
+	    && piece.magic[2] == 'S' && piece.magic[3] == '2' && piece.n_events <= PIECE_MAX && piece.n_tiles <= 1024 && piece.columns <= PIECE_COLUMNS
 	    && piece_read(fd, (byte *)piece_events, piece.n_events * sizeof(struct piece_event)))
 		ok = piece_read_far(fd, PIECE_MAP, (uint32_t)piece.columns * (PIECE_ROWS * 2))
+		     && piece_read_far(fd, PIECE_NAMES, (uint32_t)piece.columns * (PIECE_ROWS * 2))
 		     && piece_read_far(fd, PIECE_TILES, (uint32_t)piece.n_tiles << 8);
 	fileClose(fd);
 	piece_loaded = ok;
@@ -135,30 +143,51 @@ static void key_colour(byte key, byte state)
 	key_shown[key] = state;
 }
 
+/* The letters on the white keys, or the keys' own colour where they were. */
+static void keyboard_names(void)
+{
+	static byte cell[35];
+	const uint8_t *letter;
+	byte key, i;
+	uint16_t x = KEYS_X;
+
+	for (key = 0; key < N_KEYS; key++)
+	{
+		if (key_is_black(key))
+			continue;
+		letter = gfx_letters + (uint16_t)drill_letter((byte)(key + FIRST_KEY)) * 35;
+		for (i = 0; i < 35; i++)
+			cell[i] = key_names && letter[i] ? G_BLACK : (byte)(G_KEY + key);
+		stamp(cell, 5, 7, x + 1, KEYS_Y + 26);
+		x += KEY_W;
+	}
+}
+
 static void keyboard_draw(void)
 {
 	byte key;
 	uint16_t x = KEYS_X;
 
-	fill(KEYS_X - 1, KEYS_Y - 1, 52 * 6 + 1, KEYS_H + 2, G_BLACK);
+	fill(KEYS_X - 1, KEYS_Y - 1, N_WHITE * KEY_W + 1, KEYS_H + 2, G_BLACK);
 	for (key = 0; key < N_KEYS; key++)
 	{
 		key_colour(key, KEY_IDLE);
 		if (!key_is_black(key))
 		{
-			fill(x, KEYS_Y, 5, KEYS_H, (byte)(G_KEY + key));
-			x += 6;
+			fill(x, KEYS_Y, KEY_W - 1, KEYS_H, (byte)(G_KEY + key));
+			x += KEY_W;
 		}
 	}
 	x = KEYS_X;
 	for (key = 0; key < N_KEYS; key++)            /* the black keys over them, at the edge of the next white one */
 		if (key_is_black(key))
 		{
-			fill(x - 3, KEYS_Y, 5, 22, G_BLACK);
-			fill(x - 2, KEYS_Y, 3, 21, (byte)(G_KEY + key));
+			fill(x - 4, KEYS_Y, 7, 22, G_BLACK);
+			fill(x - 3, KEYS_Y, 5, 21, (byte)(G_KEY + key));
 		}
 		else
-			x += 6;
+			x += KEY_W;
+	keyboard_names();
 }
 
 static void keyboard_show(void)
@@ -201,8 +230,9 @@ static void piece_state(void)
 	put(1, ROW_STATE, piece_mode == PRACTICE_WAIT ? "WAIT" : "LISTEN", T_BAR_INK, T_BAR);
 	put(9, ROW_STATE, piece_mode == PRACTICE_LISTEN ? "" : piece_hands == PRACTICE_BOTH ? "both hands"
 	    : piece_hands == PRACTICE_RIGHT ? "right hand" : "left hand", T_BAR_INK, T_BAR);
-	col = put_number(22, ROW_STATE, piece_scale, T_BAR_INK, T_BAR);
-	put(col, ROW_STATE, "% speed", T_BAR_INK, T_BAR);
+	col = put(21, ROW_STATE, "UP/DOWN ", T_BAR_INK, T_BAR);
+	col = put_number(col, ROW_STATE, piece_scale, T_BAR_INK, T_BAR);
+	put(col, ROW_STATE, "%", T_BAR_INK, T_BAR);
 	col = put(36, ROW_STATE, "bar ", T_BAR_INK, T_BAR);
 	col = put_number(col, ROW_STATE, shown_bar, T_BAR_INK, T_BAR);
 	col = put(col, ROW_STATE, " of ", T_BAR_INK, T_BAR);
@@ -257,6 +287,7 @@ static void piece_scroll(void)
 	uint16_t x = (uint16_t)(piece.lead - PLAYHEAD_X + coach.clock.tick * piece.ppx / piece.ppq);
 
 	tileSetScroll(0, (byte)(x & 15), x >> 4, 0, 0);
+	tileSetScroll(1, (byte)(x & 15), x >> 4, 0, 0);
 }
 
 static void piece_begin(void)
@@ -271,7 +302,7 @@ static void piece_begin(void)
 	shown_bar = 1;
 	piece_scroll();
 	row_clear(ROW_KEYS, T_CLEAR);
-	put(1, ROW_KEYS, "SPACE pause  W wait/listen  R hands  UP/DOWN speed  RETURN restart  H hints  Q", T_DIM, T_CLEAR);
+	put(1, ROW_KEYS, "SPACE pause  W wait/listen  R hands  H hint  K key names  N note names  Q menu", T_DIM, T_CLEAR);
 	piece_state();
 	piece_ask();
 }
@@ -289,6 +320,8 @@ static void piece_show(void)
 
 	graphicsDefineColor(CLUT_INK, G_BAND, 0xff, 0xdc, 0x90);
 	graphicsDefineColor(CLUT_INK, G_BLACK, 0x20, 0x20, 0x28);
+	graphicsDefineColor(CLUT_INK, G_NAME_RIGHT, 0x10, 0x58, 0xc8);
+	graphicsDefineColor(CLUT_INK, G_NAME_LEFT, 0xb8, 0x58, 0x00);
 	fill(0, 0, SCREEN_W, 240, 0);
 	keyboard_draw();
 	fill(0, KEYS_Y + KEYS_H + 2, CLEF_BOX_W, 174, G_PAPER);        /* the clefs stay; the notes go by behind them */
@@ -310,15 +343,18 @@ static void piece_show(void)
 	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
 	for (i = 0; i < N_BAND; i++)
 	{
-		spriteDefine(SPR_BAND(i), PIECE_BAND, 16, CLUT_INK, 2);    /* behind the tiles */
+		spriteDefine(SPR_BAND(i), PIECE_BAND, 16, CLUT_INK, 3);    /* behind everything */
 		spriteSetPosition(SPR_BAND(i), PLAYHEAD_X - 8 + 32, (uint16_t)(58 + i * 16 + 32));
 		spriteSetVisible(SPR_BAND(i), true);
 	}
 	for (i = 0; i < 4; i++)
 		tileDefineTileSet(i, PIECE_TILES + ((uint32_t)i << 16), false);
 	tileDefineTileMap(0, PIECE_MAP, 16, piece.columns, PIECE_ROWS);
+	tileDefineTileMap(1, PIECE_NAMES, 16, piece.columns, PIECE_ROWS);
 	tileSetVisible(0, true);
-	POKE(VKY_LAYER_CTRL_0, 0x40);             /* bitmap 0 in front, tile map 0 behind it */
+	tileSetVisible(1, note_names);
+	POKE(VKY_LAYER_CTRL_0, 0x50);             /* bitmap 0 in front, then the names (tile map 1) ... */
+	POKE(VKY_LAYER_CTRL_1, 0x04);             /* ... then the notation (tile map 0) */
 	POKE(VKY_MSTR_CTRL_0, VIDEO_MODE | 0x10);
 	screen = SCREEN_PIECE;
 	piece_begin();
@@ -331,10 +367,12 @@ static void piece_leave(void)
 	practice_silence(&coach);
 	coach_sounds();
 	tileSetVisible(0, false);
+	tileSetVisible(1, false);
 	for (i = 0; i < N_BAND; i++)
 		spriteSetVisible(SPR_BAND(i), false);
 	POKE(VKY_MSTR_CTRL_0, VIDEO_MODE);
 	POKE(VKY_LAYER_CTRL_0, 0x10);
+	POKE(VKY_LAYER_CTRL_1, 0x02);
 	draw_staff();
 	menu_show();
 }
@@ -431,6 +469,14 @@ static void piece_key(char c)
 	case 'h':
 		hints = !hints;
 		piece_ask();
+		break;
+	case 'k':
+		key_names = !key_names;
+		keyboard_names();
+		break;
+	case 'n':
+		note_names = !note_names;
+		tileSetVisible(1, note_names);
 		break;
 	case KEY_UP:
 	case KEY_DOWN:

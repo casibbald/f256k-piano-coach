@@ -59,6 +59,7 @@ KEYS
   A piece   M in the menu starts it.  Play the lit keys, or press the notes' letters.
             W wait for you, or listen     R right, left or both hands
             UP/DOWN speed     SPACE pause     RETURN from the start     Q menu
+            K letters on the keys     N letters under the notes     H what to play next
 
   With hints on, the letter of the note flashes.  A level is passed with 90% right and
   hints off.  Best results are kept in coach.dat on the card.

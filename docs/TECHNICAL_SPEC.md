@@ -116,12 +116,13 @@ Layers, front to back:
 | Text, 80x60 | Title bar, status bar, menus, help |
 | Sprites | Trainer notes, tick and cross markers, finger numbers on keys, playhead cap |
 | Tile map 0 | Pieces: the scrolling notation strip. Trainer: the fixed staff |
+| Tile map 1 | Pieces: the letters under the notes, scrolled with tile map 0 and shown or hidden by one bit |
 | Bitmap 0 | On-screen keyboard and screen furniture |
 
-**On-screen keyboard.** All 88 keys fit at 320 pixels: 52 white keys at 6 pixels is 312.
+**On-screen keyboard.** 61 keys, C2 to C7, as on the NP-15: 36 white keys at 8 pixels is
+288, which leaves room for a 5x7 letter on each. (All 88 fit at 6 pixels, without letters.)
 It is drawn once into the bitmap with a separate colour index for every key. Lighting a
-key is one CLUT write, with no redraw. When a piece spans three octaves or fewer, the
-keyboard is drawn zoomed to that range.
+key is one CLUT write, with no redraw.
 
 **Notation strip (Pieces).** The converter engraves the whole piece as one long
 picture - grand staff, clefs, key and time signature, notes, rests, beams, accidentals,

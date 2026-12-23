@@ -74,6 +74,10 @@ often. A level is passed at 90 % accuracy over 40 notes at that level's target p
 answer flashes in the row C D E F G A B under the staff. A drill played with hints does
 not pass the level or set a best result, so the last step is always without them.
 
+**In Pieces** three aids switch separately: H names the notes to play now, K puts the
+letters on the on-screen keys, N puts each note's letter under it, moving with it. The
+on-screen keyboard has 61 keys, C2 to C7, like the keyboard the project is built for.
+
 **Further aids, on at early levels and switchable.** The answered note's name under the note;
 note names on the on-screen keys; landmark notes (middle C, treble G, bass F) in a
 second colour.

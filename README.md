@@ -8,7 +8,7 @@ until you have it.
 
 ![A drill: notes travel right to left, the hint flashes the letter D](docs/images/screen-drill.png)
 
-![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard](docs/images/screen-piece.png)
+![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard, with letters on the keys and under the notes](docs/images/screen-piece.png)
 
 | Choosing a level | A missed note shows its name |
 | --- | --- |
@@ -19,7 +19,7 @@ until you have it.
 **Status:** the Note Trainer runs in the Foenijs emulator (F256K2 model): six levels, two
 paces, hints, answers by letter or MIDI key. So does the first piece, "Ode to Joy": the
 notation scrolls and waits for the right notes, right, left or both hands, or plays
-itself. Not yet run on the real machine.
+itself. K puts letters on the keys, N puts them under the notes. Not yet run on the real machine.
 
 ## Building
 

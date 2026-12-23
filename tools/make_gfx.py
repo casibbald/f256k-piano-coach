@@ -74,6 +74,13 @@ def clef(glyph, width, top, below, line):
     return [[v or PAPER for v in row] for row in rows]      # opaque: in Pieces the notes go by behind the clefs
 
 
+# C D E F G A B and the sharp sign, 5 x 7: the names on the keys and under the notes.
+LETTERS = [[[int(c == "#") for c in row] for row in letter.split()] for letter in (
+    ".###. #...# #.... #.... #.... #...# .###.", "####. #...# #...# #...# #...# #...# ####.",
+    "##### #.... #.... ####. #.... #.... #####", "##### #.... #.... ####. #.... #.... #....",
+    ".###. #...# #.... #.### #...# #...# .###.", ".###. #...# #...# ##### #...# #...# #...#",
+    "####. #...# #...# ####. #...# #...# ####.", ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.")]
+
 TREBLE_TOP, BASS_TOP = 16, 1
 
 PICTURES = [
@@ -132,7 +139,7 @@ def main():
                  f"#define GFX_PAPER {PAPER}       /* the paper's */\n"
                  f"#define GFX_TREBLE_TOP {TREBLE_TOP}  /* row of the clef's picture that goes on the top line */\n"
                  f"#define GFX_BASS_TOP {BASS_TOP}\n\n")
-        fh.write("\n".join(table(n, r) for n, r in PICTURES) + "\n#endif\n")
+        fh.write("\n".join(table(n, r) for n, r in PICTURES) + "\n" + table("letters", [row for letter in LETTERS for row in letter]) + "\n#endif\n")
     if len(sys.argv) == 4:
         preview(sys.argv[3])
 
