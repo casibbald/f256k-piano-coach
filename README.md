@@ -8,7 +8,7 @@ until you have it.
 
 ![A drill: notes travel right to left, the hint flashes the letter D](docs/images/screen-drill.png)
 
-![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard, with letters on the keys and under the notes](docs/images/screen-piece.png)
+![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard, with letters on the keys and under the notes; bars 1 and 2 are being repeated](docs/images/screen-piece.png)
 
 | Choosing a level | A missed note shows its name |
 | --- | --- |
@@ -19,7 +19,9 @@ until you have it.
 **Status:** the Note Trainer runs in the Foenijs emulator (F256K2 model): six levels, two
 paces, hints, answers by letter or MIDI key. So does the first piece, "Ode to Joy": the
 notation scrolls and waits for the right notes, right, left or both hands, or plays
-itself. K puts letters on the keys, N puts them under the notes. Not yet run on the real machine.
+itself. K puts letters on the keys, N puts them under the notes.
+LEFT and RIGHT go a bar at a time, L repeats a range of bars, M is the metronome with a
+bar counted in. Not yet run on the real machine.
 
 ## Building
 
@@ -68,7 +70,7 @@ release: `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Third-party material
 
-The notes and clefs in `src/gen_gfx.h` are rendered from the Bravura music font,
+The notes and clefs in `src/gen_gfx.bin` are rendered from the Bravura music font,
 (c) Steinberg Media Technologies GmbH, SIL Open Font License 1.1 (`tools/fonts/`).
 
 ## Where the design comes from

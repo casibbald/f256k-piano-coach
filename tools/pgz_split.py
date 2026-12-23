@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split PGZ segments that start below $8000 and run past it.
+"""Split PGZ segments that start below $8000 and run past it, and add files as segments.
 
 The F256's program loader runs with its own code mapped at $8000 and upwards.  A
 segment that starts below $8000 is written straight through the CPU's address space,
@@ -35,10 +35,14 @@ def split(data):
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.exit("usage: pgz_split.py in.pgz out.pgz")
+    if len(sys.argv) < 3 or len(sys.argv) % 2 == 0:
+        sys.exit("usage: pgz_split.py in.pgz out.pgz [address file]...")
     with open(sys.argv[1], "rb") as fh:
         data, cuts = split(fh.read())
+    for at, path in zip(sys.argv[3::2], sys.argv[4::2]):       # first in the file: the last segment starts the program
+        with open(path, "rb") as fh:
+            body = fh.read()
+        data = b"Z" + int(at, 0).to_bytes(3, "little") + len(body).to_bytes(3, "little") + body + data[1:]
     with open(sys.argv[2], "wb") as fh:
         fh.write(data)
     print(f"{sys.argv[2]}: {len(data)} bytes, {cuts} segment(s) cut at ${CUT:04X}")

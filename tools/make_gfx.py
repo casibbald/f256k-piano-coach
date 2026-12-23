@@ -82,6 +82,7 @@ LETTERS = [[[int(c == "#") for c in row] for row in letter.split()] for letter i
     "####. #...# #...# ####. #...# #...# ####.", ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.")]
 
 TREBLE_TOP, BASS_TOP = 16, 1
+FAR = 0x070000                   # after the tiles of a piece: the program's own 40 KB are for code
 
 PICTURES = [
     ("whole", head(WHOLE)), ("half", head(HALF)), ("black", head(BLACK)),
@@ -96,6 +97,17 @@ def table(name, rows):
            f"#define GFX_{name.upper()}_W {len(rows[0])}", f"#define GFX_{name.upper()}_H {len(rows)}",
            f"static const uint8_t gfx_{name}[] = {{"]
     return "\n".join(out + ["\t" + ",".join(map(str, row)) + "," for row in rows] + ["};"]) + "\n"
+
+
+def far(pictures):
+    """The big pictures: a file that is loaded at FAR, and where in it each one is."""
+    data, defines = bytearray(), [f"#define GFX_FAR 0x{FAR:06x}ul   /* src/gen_gfx.bin is loaded here, with the program */"]
+    for name, rows in pictures:
+        up = name.upper()
+        defines += [f"#define GFX_{up} 0x{FAR + len(data):06x}ul", f"#define GFX_{up}_W {len(rows[0])}", f"#define GFX_{up}_H {len(rows)}"]
+        for row in rows:
+            data += bytes(row)
+    return bytes(data), "\n".join(defines) + "\n"
 
 
 def preview(path):
@@ -130,6 +142,9 @@ def preview(path):
 def main():
     if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--png"):
         sys.exit("usage: make_gfx.py src/gen_gfx.h [--png build/gfx.png]")
+    data, defines = far(PICTURES)
+    with open(os.path.splitext(sys.argv[1])[0] + ".bin", "wb") as fh:
+        fh.write(data)
     with open(sys.argv[1], "w") as fh:
         fh.write("/* Written by tools/make_gfx.py (make gfx) from the Bravura font - do not edit. */\n"
                  "#ifndef PC_GEN_GFX_H\n#define PC_GEN_GFX_H\n\n"
@@ -139,7 +154,7 @@ def main():
                  f"#define GFX_PAPER {PAPER}       /* the paper's */\n"
                  f"#define GFX_TREBLE_TOP {TREBLE_TOP}  /* row of the clef's picture that goes on the top line */\n"
                  f"#define GFX_BASS_TOP {BASS_TOP}\n\n")
-        fh.write("\n".join(table(n, r) for n, r in PICTURES) + "\n" + table("letters", [row for letter in LETTERS for row in letter]) + "\n#endif\n")
+        fh.write(defines + "\n" + table("letters", [row for letter in LETTERS for row in letter]) + "\n#endif\n")
     if len(sys.argv) == 4:
         preview(sys.argv[3])
 

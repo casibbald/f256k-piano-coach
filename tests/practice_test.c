@@ -12,12 +12,12 @@ static const struct piece_event piece[] = {      /* beats of 96 ticks */
 };
 #define N 7
 static struct practice p;
-static int on, off, last_on;
+static int on, off, last_on, clicks, accents;
 
 static void begin(uint8_t mode, uint8_t hands)
 {
-	practice_start(&p, piece, N, 384, 96, 500000ul, mode, hands);
-	on = off = last_on = 0;
+	practice_start(&p, piece, N, 384, 192, 96, 500000ul, mode, hands);
+	on = off = last_on = clicks = accents = 0;
 }
 
 static void run(int frames)
@@ -27,6 +27,9 @@ static void run(int frames)
 	while (frames--)
 	{
 		practice_frame(&p, FRAME);
+		s = practice_click(&p);
+		clicks += s != 0;
+		accents += s == 2;
 		while ((s = practice_next_sound(&p)) != 0)
 			if (s & 0x80)
 				off++;
@@ -98,6 +101,110 @@ int main(void)
 	CHECK(!p.done && p.clock.tick > 185 && p.clock.tick < 199);
 	practice_silence(&p);
 	CHECK(practice_next_sound(&p) & 0x80);
+
+	/* the metronome: a bar (of two beats here) counted in, then every beat of the piece */
+	begin(PRACTICE_LISTEN, PRACTICE_BOTH);
+	run(200);
+	CHECK(clicks == 0);
+	begin(PRACTICE_LISTEN, PRACTICE_BOTH);
+	p.metronome = 1;
+	practice_range(&p, 0, 384, 0);
+	run(1);
+	CHECK(clicks == 1 && accents == 1 && p.beat == 1);
+	run(57);
+	CHECK(on == 0 && p.clock.tick == 0 && clicks == 2 && p.beat == 2);
+	run(5);
+	CHECK(on == 2 && clicks == 3 && accents == 2);
+	run(200);
+	CHECK(p.done && on == N && clicks == 6 && accents == 3);
+
+	/* Listen, the second bar over and over: its notes only, all let go each time */
+	begin(PRACTICE_LISTEN, PRACTICE_BOTH);
+	practice_range(&p, 192, 384, 1);
+	run(59);
+	CHECK(on == 4 && p.passes == 0);
+	run(3);
+	CHECK(p.passes == 1 && on == 7 && off == 4 && !p.done);
+	practice_range(&p, 0, 192, 1);                    /* and the first: nothing of the second is heard */
+	on = off = 0;
+	run(59);
+	CHECK(on == 3 && last_on == 62);
+	run(3);
+	CHECK(p.passes == 1 && last_on != 64 && last_on != 67 && last_on != 55);
+	begin(PRACTICE_LISTEN, PRACTICE_BOTH);            /* with the metronome: counted in each time */
+	p.metronome = 1;
+	practice_range(&p, 192, 384, 1);
+	run(119);
+	CHECK(p.passes == 0 && clicks == 4 && accents == 2);
+	run(4);
+	CHECK(p.passes == 1 && p.count > 0 && clicks == 5 && accents == 3 && p.clock.tick == 192);
+
+	/* Wait, a range: only its notes are asked for; each time is judged by itself */
+	begin(PRACTICE_WAIT, R);
+	practice_range(&p, 0, 192, 1);
+	CHECK(practice_key(&p, 61) == 0 && practice_key(&p, 60) == 1 && practice_key(&p, 62) == 1);
+	CHECK(p.left == 0 && practice_key(&p, 60) == 2);  /* much too early for the next time */
+	run(70);
+	CHECK(p.passes == 1 && p.last == 66 && p.right == 0 && p.wrong == 0 && p.want_pitch[0] == 60 && p.clock.tick == 0);
+	practice_key(&p, 60);
+	practice_key(&p, 62);
+	run(50);
+	CHECK(p.clock.tick > 144 && p.passes == 1);
+	CHECK(practice_key(&p, 60) == 1 && p.passes == 2 && p.last == 100 && p.right == 1);   /* a little early: it counts */
+
+	/* the loop taken off: on to the end, asking for what follows */
+	begin(PRACTICE_WAIT, R);
+	practice_range(&p, 0, 192, 1);
+	practice_key(&p, 60);
+	practice_key(&p, 62);
+	practice_unloop(&p);
+	CHECK(p.left == 2 && p.want_tick == 192 && !p.loop);
+
+	/* playing ends the count-in */
+	begin(PRACTICE_WAIT, R);
+	p.metronome = 1;
+	practice_range(&p, 0, 384, 0);
+	run(20);
+	CHECK(p.count > 0 && practice_key(&p, 60) == 1 && p.count == 0);
+	run(3);
+	CHECK(p.clock.tick > 0 && clicks == 2);
+
+	/* a bar at a time */
+	begin(PRACTICE_WAIT, L);
+	practice_step(&p, 1);
+	CHECK(p.clock.tick == 192 && p.want_pitch[0] == 55);
+	practice_step(&p, 1);
+	CHECK(p.clock.tick == 192);                       /* there is no third */
+	practice_step(&p, 0);
+	CHECK(p.clock.tick == 0 && p.want_pitch[0] == 48);
+	practice_step(&p, 0);
+	CHECK(p.clock.tick == 0);
+	practice_key(&p, 48);
+	run(500);
+	practice_key(&p, 55);
+	run(500);
+	CHECK(p.done);
+	practice_step(&p, 0);                             /* back into it from the end */
+	CHECK(!p.done && p.clock.tick == 192 && p.left == 1);
+	begin(PRACTICE_LISTEN, L);
+	run(110);
+	practice_step(&p, 0);
+	CHECK(p.clock.tick == 192);                       /* well into a bar: its start first */
+	practice_step(&p, 0);
+	CHECK(p.clock.tick == 0);
+	practice_range(&p, 192, 384, 1);
+	practice_step(&p, 0);
+	CHECK(p.clock.tick == 192);                       /* not out of the bars being repeated */
+	{
+		static const struct piece_event late[] = { { 0, 96, 60, R }, { 384 + 288, 96, 62, R } };
+
+		practice_start(&p, late, 2, 768, 384, 96, 500000ul, PRACTICE_WAIT, R);
+		practice_step(&p, 1);
+		run(300);
+		CHECK(p.clock.tick == 384 + 288);         /* standing at a late first note ... */
+		practice_step(&p, 0);
+		CHECK(p.clock.tick == 0);                 /* ... is not stuck there */
+	}
 
 	CHECK_DONE("practice");
 }

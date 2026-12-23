@@ -25,7 +25,7 @@ deps:
 toolchain: deps
 	$(MAKE) -C third_party/oscar64/make compiler
 
-# The pictures (notes, clefs) as C tables, rendered from the Bravura music font.  The
+# The pictures (notes, clefs), rendered from the Bravura music font: gen_gfx.h and gen_gfx.bin.  The
 # result is kept in the repository: only needed after changing tools/make_gfx.py.
 gfx: $(DRAW_ENV)
 	@mkdir -p build
@@ -61,10 +61,10 @@ $(SD)/coach.pgz: $(PGZ)
 $(SD)/ode.pcs: songs/ode-to-joy.notes tools/convert.py tools/make_gfx.py | $(DRAW_ENV)
 	$(DRAW_PY) tools/convert.py $< $@
 
-$(PGZ): src/f256k_main.c src/f256k_piece.c src/gen_gfx.h $(CORE) $(HEADERS) tools/pgz_split.py
+$(PGZ): src/f256k_main.c src/f256k_piece.c src/gen_gfx.h src/gen_gfx.bin $(CORE) $(HEADERS) tools/pgz_split.py
 	@mkdir -p build
 	$(OSCAR64) -tm=f256k -n -i=$(F256LIB) -o=build/coach.raw.pgz $<
-	$(PYTHON) tools/pgz_split.py build/coach.raw.pgz $@
+	$(PYTHON) tools/pgz_split.py build/coach.raw.pgz $@ 0x070000 src/gen_gfx.bin     # GFX_FAR
 
 # The program with a README as build/piano-coach-<tag or commit>.zip, for anyone to try.
 package: f256k

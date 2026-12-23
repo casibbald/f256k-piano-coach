@@ -8,6 +8,7 @@
 #define PIECE_NAMES     0x02a000ul        /* the letters under the notes */
 #define PIECE_COLUMNS   819
 #define PIECE_BAND      0x023000ul        /* one 16 x 16 sprite in the band's colour */
+#define PIECE_LOOP      0x023400ul        /* one 32 x 32 sprite: a line at its left edge */
 #define PIECE_MAX       600
 #define PIECE_ROWS      15
 
@@ -28,13 +29,21 @@
 #define G_BLACK         20
 #define G_NAME_RIGHT    21                /* the letters under the notes, in the colours of the keys (convert.py) */
 #define G_NAME_LEFT     22
+#define G_LOOP          23
 #define G_KEY           32                /* a colour for every key: lighting one is one change of colour */
 #define SPR_BAND(i)     (DRILL_SLOTS * 4 + (i))
 #define N_BAND          10
+#define SPR_LOOP(i)     (SPR_BAND(N_BAND) + (i))      /* four for the start of the loop, four for its end */
+#define N_LOOP          8
+#define LOOP_Y          70
 
 #define ROW_ASK         6
-#define ROW_KEYS        28
+#define ROW_KEYS        27                /* and the one after */
 #define ROW_STATE       29
+
+#define LOOP_OFF        0
+#define LOOP_MARKED     1                 /* the first bar is chosen, the last not yet */
+#define LOOP_ON         2
 
 #define KEY_IDLE        0
 #define KEY_ASK_RIGHT   1
@@ -57,7 +66,8 @@ static struct practice    coach;
 static byte piece_loaded, piece_mode = PRACTICE_WAIT, piece_hands = PRACTICE_RIGHT, piece_scale = 100;
 static byte key_shown[N_KEYS], good_key, good_frames, bad_key, bad_frames;
 static byte key_names = 1, note_names = 1;
-static byte piece_ended, asked_stale;
+static byte piece_ended, asked_stale, piece_metronome, loop_state, shown_passes;
+static uint16_t loop_first, loop_last;    /* bars, from 1 */
 static uint16_t shown_bar, piece_right, piece_wrong;
 static byte load_buf[240];
 
@@ -158,7 +168,7 @@ static void keyboard_names(void)
 		letter = gfx_letters + (uint16_t)drill_letter((byte)(key + FIRST_KEY)) * 35;
 		for (i = 0; i < 35; i++)
 			cell[i] = key_names && letter[i] ? G_BLACK : (byte)(G_KEY + key);
-		stamp(cell, 5, 7, x + 1, KEYS_Y + 26);
+		stamp((uint32_t)(uint16_t)cell, 5, 7, x + 1, KEYS_Y + 26);
 		x += KEY_W;
 	}
 }
@@ -230,30 +240,68 @@ static void piece_state(void)
 	put(1, ROW_STATE, piece_mode == PRACTICE_WAIT ? "WAIT" : "LISTEN", T_BAR_INK, T_BAR);
 	put(9, ROW_STATE, piece_mode == PRACTICE_LISTEN ? "" : piece_hands == PRACTICE_BOTH ? "both hands"
 	    : piece_hands == PRACTICE_RIGHT ? "right hand" : "left hand", T_BAR_INK, T_BAR);
-	col = put(21, ROW_STATE, "UP/DOWN ", T_BAR_INK, T_BAR);
+	col = put(21, ROW_STATE, "speed ", T_BAR_INK, T_BAR);
 	col = put_number(col, ROW_STATE, piece_scale, T_BAR_INK, T_BAR);
 	put(col, ROW_STATE, "%", T_BAR_INK, T_BAR);
-	col = put(36, ROW_STATE, "bar ", T_BAR_INK, T_BAR);
+	col = put(33, ROW_STATE, "bar ", T_BAR_INK, T_BAR);
 	col = put_number(col, ROW_STATE, shown_bar, T_BAR_INK, T_BAR);
 	col = put(col, ROW_STATE, " of ", T_BAR_INK, T_BAR);
 	put_number(col, ROW_STATE, piece.end / piece.bar, T_BAR_INK, T_BAR);
+	if (loop_state != LOOP_OFF)
+	{
+		col = put(47, ROW_STATE, "loop ", T_BAR_INK, T_BAR);
+		col = put_number(col, ROW_STATE, loop_first, T_BAR_INK, T_BAR);
+		col = put(col, ROW_STATE, "-", T_BAR_INK, T_BAR);
+		if (loop_state == LOOP_ON)
+			put_number(col, ROW_STATE, loop_last, T_BAR_INK, T_BAR);
+		else
+			put(col, ROW_STATE, "?", T_BAR_INK, T_BAR);
+	}
 	if (piece_mode == PRACTICE_WAIT)
 	{
-		col = put(56, ROW_STATE, "right ", T_BAR_INK, T_BAR);
+		col = put(60, ROW_STATE, "right ", T_BAR_INK, T_BAR);
 		put_number(col, ROW_STATE, coach.right, T_BAR_INK, T_BAR);
-		col = put(68, ROW_STATE, "wrong ", T_BAR_INK, T_BAR);
+		col = put(70, ROW_STATE, "wrong ", T_BAR_INK, T_BAR);
 		put_number(col, ROW_STATE, coach.wrong, T_BAR_INK, T_BAR);
 	}
 	piece_right = coach.right;
 	piece_wrong = coach.wrong;
 }
 
-static void piece_ask(void)               /* with hints on: the names of the notes to play */
+static void beat_show(void)
 {
-	byte i, col = 7;
+	if (piece_metronome && coach.beat)
+	{
+		put(60, ROW_ASK, "beat ", T_DIM, T_CLEAR);
+		put_number(65, ROW_ASK, coach.beat, T_INK, T_CLEAR);
+	}
+}
+
+/* The line under the keyboard: with hints on the names of the notes to play, then how
+ * the loop is getting on. */
+static void piece_ask(void)
+{
+	byte i, col;
 
 	asked_stale = 0;
 	row_clear(ROW_ASK, T_CLEAR);
+	if (paused)
+		put(70, ROW_ASK, "PAUSED", T_MISSED, T_CLEAR);
+	beat_show();
+	if (loop_state == LOOP_MARKED)
+		put(24, ROW_ASK, "Go to the last bar, then press L", T_MISSED, T_CLEAR);
+	else if (loop_state == LOOP_ON && coach.passes)
+	{
+		col = put(24, ROW_ASK, "Round ", T_DIM, T_CLEAR);
+		col = put_number(col, ROW_ASK, coach.passes + 1, T_DIM, T_CLEAR);
+		if (piece_mode == PRACTICE_WAIT)
+		{
+			col = put(col, ROW_ASK, ".  Last round ", T_DIM, T_CLEAR);
+			col = put_number(col, ROW_ASK, coach.last, coach.last >= 90 ? T_RIGHT : T_MISSED, T_CLEAR);
+			put(col, ROW_ASK, "% right", T_DIM, T_CLEAR);
+		}
+	}
+	col = 7;
 	if (!hints || piece_mode != PRACTICE_WAIT || !coach.left)
 		return;
 	put(1, ROW_ASK, "Play", T_INK, T_CLEAR);
@@ -281,28 +329,78 @@ static void coach_sounds(void)
 			psg_tone(1, psg_divider(s), 4);
 }
 
+static void coach_click(void)
+{
+	byte click = practice_click(&coach);
+
+	if (!click)
+		return;
+	if (has_midi)
+		sam(0x99, click == 2 ? 76 : 77, click == 2 ? 120 : 90);      /* channel 10: the wood blocks */
+	else
+		knock(click == 2 ? 60 : 90, 2);
+	beat_show();
+}
+
 /* ---- starting, showing, leaving ---- */
+static uint16_t bar_now(void)             /* from 1 */
+{
+	return (uint16_t)(coach.clock.tick >= piece.end ? piece.end / piece.bar : coach.clock.tick / piece.bar + 1);
+}
+
+/* The ends of the loop, on the bar lines. */
+static void loop_marks(void)
+{
+	byte i, end, on;
+	int16_t x = 0;
+
+	for (end = 0; end < 2; end++)
+	{
+		on = end ? loop_state == LOOP_ON : loop_state != LOOP_OFF;
+		if (on)
+		{
+			x = (int16_t)((int32_t)(end ? loop_last : loop_first - 1) * piece.bar * piece.ppx / piece.ppq
+			    - (int32_t)(coach.clock.tick * piece.ppx / piece.ppq)) + PLAYHEAD_X - 15;
+			on = x > 0 && x < (int16_t)SCREEN_W;
+		}
+		for (i = 0; i < 4; i++)
+		{
+			if (on)
+				spriteSetPosition(SPR_LOOP(end * 4 + i), (uint16_t)(x + 32), (uint16_t)(LOOP_Y + i * 32 + 32));
+			spriteSetVisible(SPR_LOOP(end * 4 + i), on);
+		}
+	}
+}
+
 static void piece_scroll(void)
 {
 	uint16_t x = (uint16_t)(piece.lead - PLAYHEAD_X + coach.clock.tick * piece.ppx / piece.ppq);
 
 	tileSetScroll(0, (byte)(x & 15), x >> 4, 0, 0);
 	tileSetScroll(1, (byte)(x & 15), x >> 4, 0, 0);
+	loop_marks();
 }
 
 static void piece_begin(void)
 {
 	practice_silence(&coach);
 	coach_sounds();
-	practice_start(&coach, piece_events, piece.n_events, piece.end, piece.ppq, piece.tempo, piece_mode, piece_hands);
+	practice_start(&coach, piece_events, piece.n_events, piece.end, piece.bar, piece.ppq, piece.tempo, piece_mode, piece_hands);
 	coach.any_octave = any_octave;
 	clock_set_scale(&coach.clock, piece_scale);
-	paused = piece_ended = good_frames = bad_frames = 0;
+	coach.metronome = piece_metronome;
+	if (loop_state == LOOP_ON)
+		practice_range(&coach, (uint16_t)((loop_first - 1) * piece.bar), (uint16_t)(loop_last * piece.bar), 1);
+	else
+		practice_range(&coach, 0, piece.end, 0);
+	paused = piece_ended = good_frames = bad_frames = shown_passes = 0;
 	bad_key = 255;
-	shown_bar = 1;
+	shown_bar = bar_now();
 	piece_scroll();
 	row_clear(ROW_KEYS, T_CLEAR);
-	put(1, ROW_KEYS, "SPACE pause  W wait/listen  R hands  H hint  K key names  N note names  Q menu", T_DIM, T_CLEAR);
+	put(1, ROW_KEYS, "SPACE pause  RETURN restart  W wait/listen  R hands  ARROWS bar, speed  Q menu", T_DIM, T_CLEAR);
+	row_clear(ROW_KEYS + 1, T_CLEAR);
+	put(1, ROW_KEYS + 1, "L loop  M metronome    show:  H hint  K key names  N note names", T_DIM, T_CLEAR);
 	piece_state();
 	piece_ask();
 }
@@ -320,6 +418,7 @@ static void piece_show(void)
 
 	graphicsDefineColor(CLUT_INK, G_BAND, 0xff, 0xdc, 0x90);
 	graphicsDefineColor(CLUT_INK, G_BLACK, 0x20, 0x20, 0x28);
+	graphicsDefineColor(CLUT_INK, G_LOOP, 0x20, 0xa0, 0x40);
 	graphicsDefineColor(CLUT_INK, G_NAME_RIGHT, 0x10, 0x58, 0xc8);
 	graphicsDefineColor(CLUT_INK, G_NAME_LEFT, 0xb8, 0x58, 0x00);
 	fill(0, 0, SCREEN_W, 240, 0);
@@ -330,8 +429,8 @@ static void piece_show(void)
 		fill(STAFF_LEFT, PIECE_TREBLE_Y - i * GFX_UNIT, CLEF_BOX_W - STAFF_LEFT, 1, G_STAFF);
 		fill(STAFF_LEFT, PIECE_BASS_Y - i * GFX_UNIT, CLEF_BOX_W - STAFF_LEFT, 1, G_STAFF);
 	}
-	stamp(gfx_treble, GFX_TREBLE_W, GFX_TREBLE_H, CLEF_X, PIECE_TREBLE_Y - 4 * GFX_UNIT - GFX_TREBLE_TOP);
-	stamp(gfx_bass, GFX_BASS_W, GFX_BASS_H, CLEF_X, PIECE_BASS_Y - 4 * GFX_UNIT - GFX_BASS_TOP);
+	stamp(GFX_TREBLE, GFX_TREBLE_W, GFX_TREBLE_H, CLEF_X, PIECE_TREBLE_Y - 4 * GFX_UNIT - GFX_TREBLE_TOP);
+	stamp(GFX_BASS, GFX_BASS_W, GFX_BASS_H, CLEF_X, PIECE_BASS_Y - 4 * GFX_UNIT - GFX_BASS_TOP);
 	fill(STAFF_LEFT, PIECE_TREBLE_Y - 4 * GFX_UNIT, 1, PIECE_BASS_Y - PIECE_TREBLE_Y + 4 * GFX_UNIT + 1, G_STAFF);
 
 	POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
@@ -347,6 +446,17 @@ static void piece_show(void)
 		spriteSetPosition(SPR_BAND(i), PLAYHEAD_X - 8 + 32, (uint16_t)(58 + i * 16 + 32));
 		spriteSetVisible(SPR_BAND(i), true);
 	}
+	POKE(DMA_FILL_VAL, 0);
+	POKEA(DMA_DST_ADDR, PIECE_LOOP);
+	POKEW(DMA_WIDTH, 32);
+	POKEW(DMA_HEIGHT, 32);
+	POKEW(DMA_STRIDE_DST, 32);
+	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
+	POKE(DMA_FILL_VAL, G_LOOP);
+	POKEW(DMA_WIDTH, 3);
+	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
+	for (i = 0; i < N_LOOP; i++)
+		spriteDefine(SPR_LOOP(i), PIECE_LOOP, 32, CLUT_INK, 3);
 	for (i = 0; i < 4; i++)
 		tileDefineTileSet(i, PIECE_TILES + ((uint32_t)i << 16), false);
 	tileDefineTileMap(0, PIECE_MAP, 16, piece.columns, PIECE_ROWS);
@@ -370,6 +480,8 @@ static void piece_leave(void)
 	tileSetVisible(1, false);
 	for (i = 0; i < N_BAND; i++)
 		spriteSetVisible(SPR_BAND(i), false);
+	for (i = 0; i < N_LOOP; i++)
+		spriteSetVisible(SPR_LOOP(i), false);
 	POKE(VKY_MSTR_CTRL_0, VIDEO_MODE);
 	POKE(VKY_LAYER_CTRL_0, 0x10);
 	POKE(VKY_LAYER_CTRL_1, 0x02);
@@ -383,11 +495,15 @@ static void piece_frame(void)
 	byte col;
 
 	coach_sounds();
+	coach_click();
 	piece_scroll();
 	keyboard_show();
-	bar = (uint16_t)(coach.clock.tick / piece.bar) + 1;
-	if (coach.done)
-		bar = shown_bar;
+	bar = bar_now();
+	if (coach.passes != shown_passes)
+	{
+		shown_passes = coach.passes;
+		asked_stale = 1;
+	}
 	if (bar != shown_bar || coach.right != piece_right || coach.wrong != piece_wrong)
 	{
 		shown_bar = bar;
@@ -440,6 +556,37 @@ static void piece_letter(byte letter)
 	piece_answer(pitch ? pitch : 255, pitch != 0);
 }
 
+/* L: this bar is the loop's first; then: this bar is its last; then: no loop. */
+static void loop_key(void)
+{
+	uint16_t bar = bar_now();
+
+	if (loop_state == LOOP_OFF)
+	{
+		loop_first = bar;
+		loop_state = LOOP_MARKED;
+	}
+	else if (loop_state == LOOP_MARKED)
+	{
+		loop_last = bar;
+		if (bar < loop_first)
+		{
+			loop_last = loop_first;
+			loop_first = bar;
+		}
+		loop_state = LOOP_ON;
+		piece_begin();
+		return;
+	}
+	else
+	{
+		loop_state = LOOP_OFF;
+		practice_unloop(&coach);
+	}
+	piece_state();
+	piece_ask();
+}
+
 static void piece_key(char c)
 {
 	switch (c)
@@ -453,10 +600,27 @@ static void piece_key(char c)
 		{
 			practice_silence(&coach);
 			coach_sounds();
-			put(70, ROW_ASK, "PAUSED", T_MISSED, T_CLEAR);
 		}
-		else
-			put(70, ROW_ASK, "      ", T_MISSED, T_CLEAR);
+		if (!piece_ended)
+			piece_ask();
+		break;
+	case 'l':
+		loop_key();
+		break;
+	case 'm':
+		piece_metronome = coach.metronome = !piece_metronome;
+		if (!piece_ended)
+			piece_ask();
+		break;
+	case KEY_LEFT:
+	case KEY_RIGHT:
+		practice_step(&coach, c == KEY_RIGHT);
+		coach_sounds();
+		if (!coach.done)
+			piece_ended = 0;
+		piece_state();
+		if (!piece_ended)
+			piece_ask();
 		break;
 	case 'w':
 		piece_mode = piece_mode == PRACTICE_WAIT ? PRACTICE_LISTEN : PRACTICE_WAIT;

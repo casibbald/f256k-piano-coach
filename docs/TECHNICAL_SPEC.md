@@ -174,6 +174,8 @@ As in the Xenon 2 port: the program has `$0280`-`$9FFF` (five 8 KB slots, about 
 `$A000`-`$BFFF` is a window that pages in one 8 KB block of far memory at a time;
 `$C000`-`$DFFF` is I/O; the kernel sits above.
 
+* The pictures of the notes and clefs (`src/gen_gfx.bin`, 10 KB) are a second segment of
+  the `.pgz`, loaded at `$070000`: only the DMA and the sprites read them.
 * The loaded piece (events, steps, bars) and the tile data live in far memory. The core
   reads them through an accessor that the platform layer implements with the window,
   and the host tests implement with a plain array.

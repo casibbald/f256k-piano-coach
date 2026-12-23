@@ -7,7 +7,8 @@
  * miscompiling text output and a frame timer in the Foenijs emulator).
  *
  * Memory: the program has $0280-$9FFF (MMU slots 0-4).  The picture of the staff is
- * bitmap 0 at $010000.  Nothing uses the heap. */
+ * bitmap 0 at $010000; the pictures (gen_gfx.bin) are a second part of the .pgz, loaded
+ * at $070000.  Nothing uses the heap. */
 #include "f256lib.h"
 
 #pragma region(main, 0x0280, 0xa000, , , {code, data, bss, heap, stack})
@@ -112,11 +113,11 @@ static void fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height, byte c
 	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
 }
 
-/* A picture from gen_gfx.h (it is in the program's own memory, which is RAM at the same addresses). */
-static void stamp(const uint8_t *picture, uint16_t width, uint16_t height, uint16_t x, uint16_t y)
+/* A picture: one from gen_gfx.h, or one in the program's own memory, which is RAM at the same addresses. */
+static void stamp(uint32_t picture, uint16_t width, uint16_t height, uint16_t x, uint16_t y)
 {
 	POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_ENABLE);
-	POKEA(DMA_SRC_ADDR, (uint32_t)(uint16_t)picture);
+	POKEA(DMA_SRC_ADDR, picture);
 	POKEA(DMA_DST_ADDR, BITMAP_ADDR + (uint32_t)y * SCREEN_W + x);
 	POKEW(DMA_WIDTH, width);
 	POKEW(DMA_HEIGHT, height);
@@ -136,8 +137,8 @@ static void draw_staff(void)
 		fill(STAFF_LEFT, BASS_Y - i * GFX_UNIT, STAFF_RIGHT - STAFF_LEFT, 1, G_STAFF);
 	}
 	/* the clefs' pictures have the staff lines behind them in them */
-	stamp(gfx_treble, GFX_TREBLE_W, GFX_TREBLE_H, CLEF_X, TREBLE_Y - 4 * GFX_UNIT - GFX_TREBLE_TOP);
-	stamp(gfx_bass, GFX_BASS_W, GFX_BASS_H, CLEF_X, BASS_Y - 4 * GFX_UNIT - GFX_BASS_TOP);
+	stamp(GFX_TREBLE, GFX_TREBLE_W, GFX_TREBLE_H, CLEF_X, TREBLE_Y - 4 * GFX_UNIT - GFX_TREBLE_TOP);
+	stamp(GFX_BASS, GFX_BASS_W, GFX_BASS_H, CLEF_X, BASS_Y - 4 * GFX_UNIT - GFX_BASS_TOP);
 	fill(STAFF_LEFT, TREBLE_Y - 4 * GFX_UNIT, 1, BASS_Y - TREBLE_Y + 4 * GFX_UNIT + 1, G_STAFF);   /* the two staves joined at the left */
 	fill(LINE_MARK_X, TREBLE_Y - 6 * GFX_UNIT, 2, BASS_Y - TREBLE_Y + 8 * GFX_UNIT, G_MARK);
 }
@@ -525,7 +526,8 @@ static void notes_show(void)
 	const struct drill_note *n;
 	byte i, k, clut, ledgers, col;
 	int8_t step, first;
-	uint16_t x, y, base, picture;
+	uint16_t x, y, base;
+	uint32_t picture = 0;
 
 	for (i = 0; i < DRILL_SLOTS; i++)
 	{
@@ -547,8 +549,8 @@ static void notes_show(void)
 			base = n->clef == DRILL_TREBLE ? TREBLE_Y : BASS_Y;
 			x = (uint16_t)(n->x >> 3);
 			y = (uint16_t)(base - step * STEP_Y);
-			picture = n->value == DRILL_WHOLE ? (uint16_t)gfx_whole
-			          : n->value == DRILL_HALF ? (uint16_t)gfx_half : (uint16_t)gfx_black;
+			picture = n->value == DRILL_WHOLE ? GFX_WHOLE
+			          : n->value == DRILL_HALF ? GFX_HALF : GFX_BLACK;
 			spriteDefine(SPR_NOTE(i), picture, 24, clut, 0);
 			spriteSetPosition(SPR_NOTE(i), (uint16_t)(x - 12 + 32), (uint16_t)(y - 12 + 32));
 			spriteSetVisible(SPR_NOTE(i), true);
@@ -558,12 +560,12 @@ static void notes_show(void)
 			{
 				if (step < 4)                 /* below the middle line the stem goes up, on the right */
 				{
-					picture = n->value == DRILL_EIGHTH ? (uint16_t)gfx_flag_up : (uint16_t)gfx_stem_up;
+					picture = n->value == DRILL_EIGHTH ? GFX_FLAG_UP : GFX_STEM_UP;
 					spriteSetPosition(SPR_STEM(i), (uint16_t)(x + 3 + 32), (uint16_t)(y - 34 + 32));
 				}
 				else
 				{
-					picture = n->value == DRILL_EIGHTH ? (uint16_t)gfx_flag_down : (uint16_t)gfx_stem_down;
+					picture = n->value == DRILL_EIGHTH ? GFX_FLAG_DOWN : GFX_STEM_DOWN;
 					spriteSetPosition(SPR_STEM(i), (uint16_t)(x - 7 + 32), (uint16_t)(y + 3 + 32));
 				}
 				spriteDefine(SPR_STEM(i), picture, 32, clut, 0);
@@ -577,7 +579,7 @@ static void notes_show(void)
 			if (k < ledgers)
 			{
 				y = (uint16_t)(base - (first < 0 ? first - 2 * k : first + 2 * k) * STEP_Y);
-				spriteDefine(SPR_LEDGER(i, k), (uint32_t)(uint16_t)gfx_ledger, 24, CLUT_INK, 0);
+				spriteDefine(SPR_LEDGER(i, k), GFX_LEDGER, 24, CLUT_INK, 0);
 				spriteSetPosition(SPR_LEDGER(i, k), (uint16_t)(x - 12 + 32), (uint16_t)(y - 12 + 32));
 				spriteSetVisible(SPR_LEDGER(i, k), true);
 			}

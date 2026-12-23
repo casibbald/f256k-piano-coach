@@ -128,9 +128,9 @@ Options on top of any mode:
 | Option | Behaviour |
 | --- | --- |
 | Hands | Right, left or both. The coach plays the hand you are not practising, or stays silent. |
-| Loop | Mark a start bar and an end bar; the range repeats with a one-bar count-in. |
+| Loop | Mark a start bar and an end bar; the range repeats, and each round is scored by itself. Without the metronome it repeats without a gap. |
 | Tempo | 50-100 % in steps of 5. Scroll speed follows. |
-| Metronome | Click on the beat, accent on the bar; count-in before every start. |
+| Metronome | Click on the beat, accent on the bar; one bar counted in before every start and every round. In Wait it clicks when the music reaches a beat; playing ends the count-in. |
 
 ### How playing is judged
 
@@ -169,15 +169,15 @@ per trainer level is saved to the SD card; Home shows "Continue".
 | Key | Action |
 | --- | --- |
 | SPACE | Pause / resume |
-| LEFT / RIGHT | Back / forward one bar |
-| UP / DOWN | Tempo +5 % / -5 % |
+| LEFT / RIGHT | Back / forward one bar (LEFT, well into a bar: to its start) |
+| UP / DOWN | Tempo +10 % / -10 % |
 | RETURN | Restart from the loop start or the beginning |
-| F1 | Help overlay |
-| F3 | Mode: Listen / Wait / Tempo |
-| F5 | Hands: both / right / left |
-| F7 | Loop: mark start, mark end, clear |
+| W | Mode: Listen / Wait (Tempo to come) |
+| R | Hands: right / left / both |
+| L | Loop: mark start, mark end, clear |
 | M | Metronome on / off |
-| RUN/STOP | Back to the piece page |
+| H, K, N | Hint, key names, note names on / off |
+| Q | Back |
 
 The mouse (PS/2) can drag a loop range on the bar ruler once M5 lands. Every action
 stays reachable from the keys.
