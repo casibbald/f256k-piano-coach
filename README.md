@@ -10,6 +10,8 @@ until you have it.
 
 ![A piece: Ode to Joy waits at the lit band for the E that is lit on the keyboard, with letters on the keys and under the notes; bars 1 and 2 are being repeated](docs/images/screen-piece.png)
 
+![Results: three stars for playing it in time at full speed](docs/images/screen-results.png)
+
 | Choosing a level | A missed note shows its name |
 | --- | --- |
 | ![The menu: six levels, pace, hints, MIDI options](docs/images/screen-menu.png) | ![A missed low C in orange with its name under it](docs/images/screen-missed.png) |
@@ -21,7 +23,8 @@ paces, hints, answers by letter or MIDI key. So does the first piece, "Ode to Jo
 notation scrolls and waits for the right notes, right, left or both hands, or plays
 itself. K puts letters on the keys, N puts them under the notes.
 LEFT and RIGHT go a bar at a time, L repeats a range of bars, M is the metronome with a
-bar counted in. Not yet run on the real machine.
+bar counted in. In Tempo mode the music does not wait: every note is on time, early, late
+or missed, and the results give stars and name the bars to practise. Not yet run on the real machine.
 
 ## Building
 

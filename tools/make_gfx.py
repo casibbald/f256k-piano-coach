@@ -17,6 +17,7 @@ STAFF is the staff lines' own colour.
   ledger               24 x 24 sprite: a ledger line in row 12
   treble, bass         the clefs with the staff lines behind them, for the bitmap
 """
+import math
 import os
 import sys
 
@@ -74,6 +75,22 @@ def clef(glyph, width, top, below, line):
     return [[v or PAPER for v in row] for row in rows]      # opaque: in Pieces the notes go by behind the clefs
 
 
+def star(filled):
+    big = Image.new("L", (24 * SS, 24 * SS), 0)
+    points = [(12 * SS + r * SS * math.sin(i * math.pi / 5), 12.8 * SS - r * SS * math.cos(i * math.pi / 5))
+              for i, r in enumerate([11.5, 4.8] * 5)]
+    ImageDraw.Draw(big).polygon(points, fill=255 if filled else 40)
+    small = big.resize((24, 24), Image.BOX)
+    return [[min(15, (small.getpixel((i, j)) * 15 + 127) // 255) for i in range(24)] for j in range(24)]
+
+
+# What became of a note in Tempo, shown above it: on time, early, late, missed.
+MARKS = [[[15 * int(c == "#") for c in row] for row in mark.split()] for mark in (
+    "........ .......# ......## #....##. ##..##.. .####... ..##.... ........",
+    "...#.... ..##.... .####### ######## .####### ..##.... ...#.... ........",
+    "....#... ....##.. #######. ######## #######. ....##.. ....#... ........",
+    "##....## .##..##. ..####.. ...##... ..####.. .##..##. ##....## ........")]
+
 # C D E F G A B and the sharp sign, 5 x 7: the names on the keys and under the notes.
 LETTERS = [[[int(c == "#") for c in row] for row in letter.split()] for letter in (
     ".###. #...# #.... #.... #.... #...# .###.", "####. #...# #...# #...# #...# #...# ####.",
@@ -89,6 +106,7 @@ PICTURES = [
     ("stem_up", stem(True, False)), ("stem_down", stem(False, False)),
     ("flag_up", stem(True, True)), ("flag_down", stem(False, True)), ("ledger", ledger()),
     ("treble", clef(G_CLEF, 29, TREBLE_TOP, 17, 3)), ("bass", clef(F_CLEF, 30, BASS_TOP, 1, 1)),
+    ("star", star(True)), ("star_off", star(False)), ("marks", [row for mark in MARKS for row in mark]),
 ]
 
 

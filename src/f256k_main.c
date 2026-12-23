@@ -6,12 +6,16 @@
  * Build with oscar64's default optimisation (the Xenon 2 port found -O2 and -Os
  * miscompiling text output and a frame timer in the Foenijs emulator).
  *
- * Memory: the program has $0280-$9FFF (MMU slots 0-4).  The picture of the staff is
+ * Memory: the program has $0280-$9FFF (MMU slots 0-4).  Slot 5, $A000-$BFFF, holds the
+ * loaded piece's tables: f256lib maps RAM there when it starts, so nothing that is needed
+ * before that (the stack) or that must start as zero may be put in it.  The picture of the staff is
  * bitmap 0 at $010000; the pictures (gen_gfx.bin) are a second part of the .pgz, loaded
  * at $070000.  Nothing uses the heap. */
 #include "f256lib.h"
 
 #pragma region(main, 0x0280, 0xa000, , , {code, data, bss, heap, stack})
+#pragma section(tables, 0, , , bss)
+#pragma region(tables, 0xa000, 0xc000, , , {tables})
 #pragma heapsize(0)
 #pragma stacksize(512)
 

@@ -3,6 +3,8 @@
  * tools/convert.py drew; here it is only scrolled.  The rules are practice.c's. */
 
 #define PIECE_FILE      "ode.pcs"
+#define PIECE_BEST_FILE "ode.dat"         /* the best results in it */
+#define PIECE_BEST_ID   0xb1
 #define PIECE_TILES     0x030000ul        /* four sets of 256 tiles */
 #define PIECE_MAP       0x024000ul        /* the notation */
 #define PIECE_NAMES     0x02a000ul        /* the letters under the notes */
@@ -36,6 +38,11 @@
 #define SPR_LOOP(i)     (SPR_BAND(N_BAND) + (i))      /* four for the start of the loop, four for its end */
 #define N_LOOP          8
 #define LOOP_Y          70
+#define SPR_MARK(i)     (SPR_LOOP(N_LOOP) + (i))      /* Tempo: how it went, above the notes that have passed */
+#define N_MARK          12
+#define SPR_STAR(i)     SPR_MARK(i)       /* on the results, when there are no marks */
+#define MARK_RIGHT_Y    60
+#define MARK_LEFT_Y     143
 
 #define ROW_ASK         6
 #define ROW_KEYS        27                /* and the one after */
@@ -61,11 +68,21 @@ struct piece_head
 };
 
 static struct piece_head  piece;
-static struct piece_event piece_events[PIECE_MAX];
 static struct practice    coach;
+#pragma bss(tables)
+static struct piece_event piece_events[PIECE_MAX];
+static uint8_t            piece_marks[PIECE_MAX];
+#pragma bss(bss)
+
+struct piece_best               /* one for each choice of hands */
+{
+	byte stars, mode, accuracy, scale;
+};
+static struct piece_best  results[3];     /* (not "piece_best": see "trainer") */
 static byte piece_loaded, piece_mode = PRACTICE_WAIT, piece_hands = PRACTICE_RIGHT, piece_scale = 100;
 static byte key_shown[N_KEYS], good_key, good_frames, bad_key, bad_frames;
 static byte key_names = 1, note_names = 1;
+static byte shown_verdicts, shown_counting, panel, advice;     /* advice: the bar the results say to repeat, 0 none */
 static byte piece_ended, asked_stale, piece_metronome, loop_state, shown_passes;
 static uint16_t loop_first, loop_last;    /* bars, from 1 */
 static uint16_t shown_bar, piece_right, piece_wrong;
@@ -112,6 +129,33 @@ static byte piece_read(uint8_t *fd, byte *to, uint16_t left)
 	return 1;
 }
 
+static void piece_best_load(void)
+{
+	byte buffer[1 + sizeof(results)], i;
+	uint8_t *fd = fileOpen(PIECE_BEST_FILE, "r");
+
+	if (!fd)
+		return;
+	if (fileRead(buffer, 1, sizeof(buffer), fd) == (int16_t)sizeof(buffer) && buffer[0] == PIECE_BEST_ID)
+		for (i = 0; i < sizeof(results); i++)
+			((byte *)results)[i] = buffer[1 + i];
+	fileClose(fd);
+}
+
+static void piece_best_save(void)
+{
+	byte buffer[1 + sizeof(results)], i;
+	uint8_t *fd = fileOpen(PIECE_BEST_FILE, "w");
+
+	if (!fd)
+		return;
+	buffer[0] = PIECE_BEST_ID;
+	for (i = 0; i < sizeof(results); i++)
+		buffer[1 + i] = ((byte *)results)[i];
+	fileWrite(buffer, 1, sizeof(buffer), fd);
+	fileClose(fd);
+}
+
 static byte piece_load(void)
 {
 	uint8_t *fd;
@@ -130,6 +174,8 @@ static byte piece_load(void)
 		     && piece_read_far(fd, PIECE_TILES, (uint32_t)piece.n_tiles << 8);
 	fileClose(fd);
 	piece_loaded = ok;
+	if (ok)
+		piece_best_load();
 	return ok;
 }
 
@@ -232,14 +278,18 @@ static void keyboard_show(void)
 }
 
 /* ---- the words ---- */
+static const char *hands_name(void)
+{
+	return piece_hands == PRACTICE_BOTH ? "both hands" : piece_hands == PRACTICE_RIGHT ? "right hand" : "left hand";
+}
+
 static void piece_state(void)
 {
 	byte col;
 
 	row_clear(ROW_STATE, T_BAR);
-	put(1, ROW_STATE, piece_mode == PRACTICE_WAIT ? "WAIT" : "LISTEN", T_BAR_INK, T_BAR);
-	put(9, ROW_STATE, piece_mode == PRACTICE_LISTEN ? "" : piece_hands == PRACTICE_BOTH ? "both hands"
-	    : piece_hands == PRACTICE_RIGHT ? "right hand" : "left hand", T_BAR_INK, T_BAR);
+	put(1, ROW_STATE, piece_mode == PRACTICE_WAIT ? "WAIT" : piece_mode == PRACTICE_TEMPO ? "TEMPO" : "LISTEN", T_BAR_INK, T_BAR);
+	put(9, ROW_STATE, piece_mode == PRACTICE_LISTEN ? "" : hands_name(), T_BAR_INK, T_BAR);
 	col = put(21, ROW_STATE, "speed ", T_BAR_INK, T_BAR);
 	col = put_number(col, ROW_STATE, piece_scale, T_BAR_INK, T_BAR);
 	put(col, ROW_STATE, "%", T_BAR_INK, T_BAR);
@@ -257,7 +307,7 @@ static void piece_state(void)
 		else
 			put(col, ROW_STATE, "?", T_BAR_INK, T_BAR);
 	}
-	if (piece_mode == PRACTICE_WAIT)
+	if (piece_mode != PRACTICE_LISTEN)
 	{
 		col = put(60, ROW_STATE, "right ", T_BAR_INK, T_BAR);
 		put_number(col, ROW_STATE, coach.right, T_BAR_INK, T_BAR);
@@ -270,7 +320,7 @@ static void piece_state(void)
 
 static void beat_show(void)
 {
-	if (piece_metronome && coach.beat)
+	if (coach.beat && (piece_metronome || (coach.count && piece_mode == PRACTICE_TEMPO)))
 	{
 		put(60, ROW_ASK, "beat ", T_DIM, T_CLEAR);
 		put_number(65, ROW_ASK, coach.beat, T_INK, T_CLEAR);
@@ -281,6 +331,7 @@ static void beat_show(void)
  * the loop is getting on. */
 static void piece_ask(void)
 {
+	static const char *const verdicts[5] = { "", "on time", "early", "late", "missed" };
 	byte i, col;
 
 	asked_stale = 0;
@@ -288,21 +339,24 @@ static void piece_ask(void)
 	if (paused)
 		put(70, ROW_ASK, "PAUSED", T_MISSED, T_CLEAR);
 	beat_show();
+	if (piece_mode == PRACTICE_TEMPO)
+		put(50, ROW_ASK, verdicts[coach.verdict], coach.verdict == PRACTICE_ON_TIME ? T_RIGHT
+		    : coach.verdict == PRACTICE_MISSED ? T_WRONG : T_MISSED, T_CLEAR);
 	if (loop_state == LOOP_MARKED)
 		put(24, ROW_ASK, "Go to the last bar, then press L", T_MISSED, T_CLEAR);
 	else if (loop_state == LOOP_ON && coach.passes)
 	{
 		col = put(24, ROW_ASK, "Round ", T_DIM, T_CLEAR);
 		col = put_number(col, ROW_ASK, coach.passes + 1, T_DIM, T_CLEAR);
-		if (piece_mode == PRACTICE_WAIT)
+		if (piece_mode != PRACTICE_LISTEN)
 		{
-			col = put(col, ROW_ASK, ".  Last round ", T_DIM, T_CLEAR);
+			col = put(col, ROW_ASK, ", last ", T_DIM, T_CLEAR);
 			col = put_number(col, ROW_ASK, coach.last, coach.last >= 90 ? T_RIGHT : T_MISSED, T_CLEAR);
-			put(col, ROW_ASK, "% right", T_DIM, T_CLEAR);
+			put(col, ROW_ASK, "%", T_DIM, T_CLEAR);
 		}
 	}
 	col = 7;
-	if (!hints || piece_mode != PRACTICE_WAIT || !coach.left)
+	if (!hints || piece_mode == PRACTICE_LISTEN || !coach.left)
 		return;
 	put(1, ROW_ASK, "Play", T_INK, T_CLEAR);
 	for (i = 0; i < coach.n_want; i++)
@@ -372,6 +426,38 @@ static void loop_marks(void)
 	}
 }
 
+/* Tempo: a sprite above each note that has been played or missed and is still in sight. */
+static void marks_show(void)
+{
+	static const byte colour[5] = { 0, CLUT_RIGHT, CLUT_MISSED, CLUT_MISSED, CLUT_WRONG };
+	const struct piece_event *e;
+	byte n = 0, mark;
+	uint16_t i = coach.due;
+	int16_t x;
+
+	if (piece_mode == PRACTICE_TEMPO)
+	{
+		for (; i < piece.n_events && piece_events[i].tick < coach.clock.tick + coach.near_all; i++)
+			;                             /* some may have been played a little early */
+		while (i-- && n < N_MARK)
+		{
+			e = &piece_events[i];
+			x = (int16_t)(((int32_t)e->tick - (int32_t)coach.clock.tick) * piece.ppx / piece.ppq) + PLAYHEAD_X - 4;
+			if (x < CLEF_BOX_W + 2)
+				break;
+			mark = (byte)(piece_marks[i] & 15);
+			if (!mark)
+				continue;
+			spriteDefine(SPR_MARK(n), GFX_MARKS + (uint16_t)(mark - 1) * 64, 8, colour[mark], 0);
+			spriteSetPosition(SPR_MARK(n), (uint16_t)(x + 32), (e->hand == PRACTICE_RIGHT ? MARK_RIGHT_Y : MARK_LEFT_Y) + 32);
+			spriteSetVisible(SPR_MARK(n), true);
+			n++;
+		}
+	}
+	for (; n < N_MARK; n++)
+		spriteSetVisible(SPR_MARK(n), false);
+}
+
 static void piece_scroll(void)
 {
 	uint16_t x = (uint16_t)(piece.lead - PLAYHEAD_X + coach.clock.tick * piece.ppx / piece.ppq);
@@ -379,26 +465,164 @@ static void piece_scroll(void)
 	tileSetScroll(0, (byte)(x & 15), x >> 4, 0, 0);
 	tileSetScroll(1, (byte)(x & 15), x >> 4, 0, 0);
 	loop_marks();
+	marks_show();
+}
+
+/* ---- how it went ---- */
+static void panel_show(byte on)           /* the paper the results are on, instead of the notation */
+{
+	byte i;
+
+	panel = on;
+	rows_clear(7, 26, on ? T_PAPER : T_CLEAR);
+	tileSetVisible(0, !on);
+	tileSetVisible(1, !on && note_names);
+	for (i = 0; i < N_BAND; i++)
+		spriteSetVisible(SPR_BAND(i), !on);
+	for (i = 0; i < N_LOOP + N_MARK; i++)
+		spriteSetVisible(SPR_LOOP(i), false);
+}
+
+static byte slower(void)
+{
+	return (byte)(piece_scale > 70 ? piece_scale - 20 : 50);
+}
+
+static byte put_stars(byte col, byte row, byte stars)
+{
+	while (stars--)
+		col = put(col, row, "*", T_MISSED, T_PAPER);
+	return (byte)(col + 1);
+}
+
+/* Is this better than the best so far?  Stars count first, then playing in time, then
+ * accuracy and speed together. */
+static byte best_beaten(const struct piece_best *b, byte stars, byte accuracy)
+{
+	if (stars != b->stars)
+		return stars > b->stars;
+	if (piece_mode != b->mode)
+		return piece_mode > b->mode;
+	return (uint16_t)accuracy * coach.slowest > (uint16_t)b->accuracy * b->scale;
+}
+
+static void piece_result(void)
+{
+	static const char *const named[5] = { " extra", " on time", " early", " late", " missed" };
+	static const byte order[5] = { PRACTICE_ON_TIME, PRACTICE_EARLY, PRACTICE_LATE, PRACTICE_MISSED, PRACTICE_EXTRA };
+	struct piece_best *b = &results[piece_hands - 1];
+	byte accuracy = practice_accuracy(&coach), stars = practice_stars(&coach), bars[PRACTICE_WORST], n, i, col;
+
+	row_clear(ROW_ASK, T_CLEAR);
+	panel_show(1);
+	rows_clear(8, 12, T_PAPER);
+	for (i = 0; i < 3; i++)
+	{
+		for (n = 9; n < 12; n++)              /* a window for each star */
+			textFillBox((byte)(50 + i * 8), n, (byte)(50 + i * 8 + 5), n, ' ', T_INK, T_CLEAR);
+		spriteDefine(SPR_STAR(i), i < stars ? GFX_STAR : GFX_STAR_OFF, 24, i < stars ? CLUT_MISSED : CLUT_INK, 0);
+		spriteSetPosition(SPR_STAR(i), 200 + i * 32 + 32, 72 + 32);
+		spriteSetVisible(SPR_STAR(i), true);
+	}
+	col = put(4, 9, hands_name(), T_INK, T_PAPER);
+	col = put(col, 9, piece_mode == PRACTICE_TEMPO ? ", Tempo at " : ", Wait at ", T_INK, T_PAPER);
+	col = put_number(col, 9, coach.slowest, T_INK, T_PAPER);
+	put(col, 9, "% speed", T_INK, T_PAPER);
+	col = put(4, 11, "Score ", T_INK, T_PAPER);
+	col = put_number(col, 11, accuracy, T_INK, T_PAPER);
+	put(col, 11, "%", T_INK, T_PAPER);
+
+	if (piece_mode == PRACTICE_TEMPO)
+	{
+		for (i = 0, col = 4; i < 5; i++)
+			if (coach.tally[order[i]])
+			{
+				if (col > 4)
+					col = put(col, 13, ", ", T_INK, T_PAPER);
+				col = put_number(col, 13, coach.tally[order[i]], T_INK, T_PAPER);
+				col = put(col, 13, named[order[i]], T_INK, T_PAPER);
+			}
+		if (coach.tally[PRACTICE_EARLY] >= 3 && coach.tally[PRACTICE_EARLY] > coach.tally[PRACTICE_LATE] * 2)
+			put(4, 14, "You tend to play early: wait for the band.", T_DIM, T_PAPER);
+		else if (coach.tally[PRACTICE_LATE] >= 3 && coach.tally[PRACTICE_LATE] > coach.tally[PRACTICE_EARLY] * 2)
+			put(4, 14, "You tend to play late: read a note ahead.", T_DIM, T_PAPER);
+	}
+	else
+	{
+		col = put_number(4, 13, coach.right, T_INK, T_PAPER);
+		col = put(col, 13, " right, ", T_INK, T_PAPER);
+		col = put_number(col, 13, coach.wrong, T_INK, T_PAPER);
+		put(col, 13, " wrong", T_INK, T_PAPER);
+	}
+
+	if (coach.skipped)
+		put(4, 16, "Not played straight through, so not kept as a best result.", T_DIM, T_PAPER);
+	else if (accuracy && best_beaten(b, stars, accuracy))
+	{
+		put(4, 16, b->accuracy ? "Your best yet!" : "Your first result, saved.", T_RIGHT, T_PAPER);
+		b->stars = stars;
+		b->mode = piece_mode;
+		b->accuracy = accuracy;
+		b->scale = coach.slowest;
+		piece_best_save();
+	}
+	else if (b->accuracy)
+	{
+		col = put(4, 16, "Your best: ", T_DIM, T_PAPER);
+		if (b->stars)
+			col = put_stars(col, 16, b->stars);
+		col = put_number(col, 16, b->accuracy, T_DIM, T_PAPER);
+		col = put(col, 16, b->mode == PRACTICE_TEMPO ? "% in Tempo at " : "% in Wait at ", T_DIM, T_PAPER);
+		col = put_number(col, 16, b->scale, T_DIM, T_PAPER);
+		put(col, 16, "% speed", T_DIM, T_PAPER);
+	}
+
+	advice = 0;
+	n = practice_worst(&coach, bars);
+	if (n)
+	{
+		col = put(4, 18, n > 1 ? "Hardest bars: " : "Hardest bar: ", T_INK, T_PAPER);
+		for (i = 0; i < n; i++)
+		{
+			if (i)
+				col = put(col, 18, ", ", T_INK, T_PAPER);
+			col = put_number(col, 18, bars[i], T_INK, T_PAPER);
+		}
+		advice = bars[0];                     /* with the bar after it, or before it at the end of the piece */
+		if (advice > 1 && (uint16_t)advice * piece.bar >= piece.end)
+			advice--;
+		col = put(4, 21, "L       practise bars ", T_INK, T_PAPER);
+		col = put_number(col, 21, advice, T_INK, T_PAPER);
+		col = put(col, 21, " and ", T_INK, T_PAPER);
+		col = put_number(col, 21, advice + 1, T_INK, T_PAPER);
+		col = put(col, 21, " at ", T_INK, T_PAPER);
+		col = put_number(col, 21, slower(), T_INK, T_PAPER);
+		put(col, 21, "% speed", T_INK, T_PAPER);
+	}
+	put(4, 22, piece_mode == PRACTICE_WAIT ? "W       play it in time, without waiting" : "W       hear it", T_INK, T_PAPER);
+	put(4, 23, "RETURN  play it again", T_INK, T_PAPER);
 }
 
 static void piece_begin(void)
 {
+	if (panel)
+		panel_show(0);
 	practice_silence(&coach);
 	coach_sounds();
-	practice_start(&coach, piece_events, piece.n_events, piece.end, piece.bar, piece.ppq, piece.tempo, piece_mode, piece_hands);
+	practice_start(&coach, piece_events, piece_marks, piece.n_events, piece.end, piece.bar, piece.ppq, piece.tempo, piece_mode, piece_hands);
 	coach.any_octave = any_octave;
-	clock_set_scale(&coach.clock, piece_scale);
+	practice_speed(&coach, piece_scale);
 	coach.metronome = piece_metronome;
 	if (loop_state == LOOP_ON)
 		practice_range(&coach, (uint16_t)((loop_first - 1) * piece.bar), (uint16_t)(loop_last * piece.bar), 1);
 	else
 		practice_range(&coach, 0, piece.end, 0);
-	paused = piece_ended = good_frames = bad_frames = shown_passes = 0;
+	paused = piece_ended = good_frames = bad_frames = shown_passes = shown_verdicts = shown_counting = 0;
 	bad_key = 255;
 	shown_bar = bar_now();
 	piece_scroll();
 	row_clear(ROW_KEYS, T_CLEAR);
-	put(1, ROW_KEYS, "SPACE pause  RETURN restart  W wait/listen  R hands  ARROWS bar, speed  Q menu", T_DIM, T_CLEAR);
+	put(1, ROW_KEYS, "SPACE pause  RETURN restart  W mode  R hands  ARROWS bar, speed  Q menu", T_DIM, T_CLEAR);
 	row_clear(ROW_KEYS + 1, T_CLEAR);
 	put(1, ROW_KEYS + 1, "L loop  M metronome    show:  H hint  K key names  N note names", T_DIM, T_CLEAR);
 	piece_state();
@@ -480,8 +704,9 @@ static void piece_leave(void)
 	tileSetVisible(1, false);
 	for (i = 0; i < N_BAND; i++)
 		spriteSetVisible(SPR_BAND(i), false);
-	for (i = 0; i < N_LOOP; i++)
+	for (i = 0; i < N_LOOP + N_MARK; i++)
 		spriteSetVisible(SPR_LOOP(i), false);
+	panel = 0;
 	POKE(VKY_MSTR_CTRL_0, VIDEO_MODE);
 	POKE(VKY_LAYER_CTRL_0, 0x10);
 	POKE(VKY_LAYER_CTRL_1, 0x02);
@@ -492,8 +717,9 @@ static void piece_leave(void)
 static void piece_frame(void)
 {
 	uint16_t bar;
-	byte col;
 
+	if (panel)
+		return;
 	coach_sounds();
 	coach_click();
 	piece_scroll();
@@ -502,6 +728,12 @@ static void piece_frame(void)
 	if (coach.passes != shown_passes)
 	{
 		shown_passes = coach.passes;
+		asked_stale = 1;
+	}
+	if (coach.verdicts != shown_verdicts || (coach.count != 0) != shown_counting)
+	{
+		shown_verdicts = coach.verdicts;
+		shown_counting = coach.count != 0;
 		asked_stale = 1;
 	}
 	if (bar != shown_bar || coach.right != piece_right || coach.wrong != piece_wrong)
@@ -514,15 +746,13 @@ static void piece_frame(void)
 	if (coach.done && !piece_ended)
 	{
 		piece_ended = 1;
-		row_clear(ROW_ASK, T_CLEAR);
-		if (piece_mode == PRACTICE_WAIT)
-		{
-			col = put(1, ROW_ASK, "Well played: ", T_RIGHT, T_CLEAR);
-			col = put_number(col, ROW_ASK, practice_accuracy(&coach), T_RIGHT, T_CLEAR);
-			put(col, ROW_ASK, "% right.  RETURN to play it again", T_RIGHT, T_CLEAR);
-		}
+		if (piece_mode != PRACTICE_LISTEN)
+			piece_result();
 		else
+		{
+			row_clear(ROW_ASK, T_CLEAR);
 			put(1, ROW_ASK, "The end.  W to play it yourself, RETURN to hear it again", T_RIGHT, T_CLEAR);
+		}
 	}
 }
 
@@ -561,6 +791,17 @@ static void loop_key(void)
 {
 	uint16_t bar = bar_now();
 
+	if (panel)                                /* the results said what to practise */
+	{
+		if (!advice)
+			return;
+		loop_first = advice;
+		loop_last = (uint16_t)(advice + 1) * piece.bar > piece.end ? advice : advice + 1;
+		loop_state = LOOP_ON;
+		piece_scale = slower();
+		piece_begin();
+		return;
+	}
 	if (loop_state == LOOP_OFF)
 	{
 		loop_first = bar;
@@ -595,14 +836,17 @@ static void piece_key(char c)
 		piece_leave();
 		break;
 	case ' ':
+		if (piece_ended)
+			break;
 		paused = !paused;
 		if (paused)
 		{
 			practice_silence(&coach);
 			coach_sounds();
 		}
-		if (!piece_ended)
-			piece_ask();
+		else
+			practice_resume(&coach);
+		piece_ask();
 		break;
 	case 'l':
 		loop_key();
@@ -615,6 +859,8 @@ static void piece_key(char c)
 	case KEY_LEFT:
 	case KEY_RIGHT:
 		practice_step(&coach, c == KEY_RIGHT);
+		if (panel && !coach.done)
+			panel_show(0);
 		coach_sounds();
 		if (!coach.done)
 			piece_ended = 0;
@@ -623,7 +869,7 @@ static void piece_key(char c)
 			piece_ask();
 		break;
 	case 'w':
-		piece_mode = piece_mode == PRACTICE_WAIT ? PRACTICE_LISTEN : PRACTICE_WAIT;
+		piece_mode = piece_mode == PRACTICE_WAIT ? PRACTICE_TEMPO : piece_mode == PRACTICE_TEMPO ? PRACTICE_LISTEN : PRACTICE_WAIT;
 		piece_begin();
 		break;
 	case 'r':
@@ -632,7 +878,8 @@ static void piece_key(char c)
 		break;
 	case 'h':
 		hints = !hints;
-		piece_ask();
+		if (!piece_ended)
+			piece_ask();
 		break;
 	case 'k':
 		key_names = !key_names;
@@ -640,7 +887,7 @@ static void piece_key(char c)
 		break;
 	case 'n':
 		note_names = !note_names;
-		tileSetVisible(1, note_names);
+		tileSetVisible(1, note_names && !panel);
 		break;
 	case KEY_UP:
 	case KEY_DOWN:
@@ -648,7 +895,7 @@ static void piece_key(char c)
 			piece_scale += 10;
 		else if (c == KEY_DOWN && piece_scale > 50)
 			piece_scale -= 10;
-		clock_set_scale(&coach.clock, piece_scale);
+		practice_speed(&coach, piece_scale);
 		piece_state();
 		break;
 	case 13:

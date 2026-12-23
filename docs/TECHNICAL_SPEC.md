@@ -171,7 +171,7 @@ Trainer levels and the course are small text tables on the SD card, not code.
 ## 9. Memory
 
 As in the Xenon 2 port: the program has `$0280`-`$9FFF` (five 8 KB slots, about 40 KB);
-`$A000`-`$BFFF` is a window that pages in one 8 KB block of far memory at a time;
+`$A000`-`$BFFF` holds the loaded piece's tables (it was planned as a window on far memory);
 `$C000`-`$DFFF` is I/O; the kernel sits above.
 
 * The pictures of the notes and clefs (`src/gen_gfx.bin`, 10 KB) are a second segment of

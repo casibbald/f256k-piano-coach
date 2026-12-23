@@ -59,6 +59,8 @@ KEYS
   A piece   M in the menu starts it.  Play the lit keys, or press the notes' letters.
             W wait for you, or listen     R right, left or both hands
             UP/DOWN speed     SPACE pause     RETURN from the start     Q menu
+            W goes round the modes: Wait (stops for you), Tempo (does not, and marks your
+              timing), Listen
             LEFT/RIGHT a bar back or on     M metronome, with a bar counted in
             L repeat bars: press it at the first, again at the last, once more to stop
             K letters on the keys     N letters under the notes     H what to play next

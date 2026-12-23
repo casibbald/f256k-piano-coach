@@ -12,11 +12,12 @@ static const struct piece_event piece[] = {      /* beats of 96 ticks */
 };
 #define N 7
 static struct practice p;
+static uint8_t marks[N];
 static int on, off, last_on, clicks, accents;
 
 static void begin(uint8_t mode, uint8_t hands)
 {
-	practice_start(&p, piece, N, 384, 192, 96, 500000ul, mode, hands);
+	practice_start(&p, piece, marks, N, 384, 192, 96, 500000ul, mode, hands);
 	on = off = last_on = clicks = accents = 0;
 }
 
@@ -198,12 +199,92 @@ int main(void)
 	{
 		static const struct piece_event late[] = { { 0, 96, 60, R }, { 384 + 288, 96, 62, R } };
 
-		practice_start(&p, late, 2, 768, 384, 96, 500000ul, PRACTICE_WAIT, R);
+		practice_start(&p, late, marks, 2, 768, 384, 96, 500000ul, PRACTICE_WAIT, R);
 		practice_step(&p, 1);
 		run(300);
 		CHECK(p.clock.tick == 384 + 288);         /* standing at a late first note ... */
 		practice_step(&p, 0);
 		CHECK(p.clock.tick == 0);                 /* ... is not stuck there */
+	}
+
+	/* Tempo: counted in; 60 ms is 11 ticks here and 150 ms is 28 */
+	begin(PRACTICE_TEMPO, R);
+	CHECK(p.near_on == 11 && p.near_all == 28 && p.count == 192 && p.want_pitch[0] == 60);
+	run(28);
+	CHECK(clicks == 1 && practice_key(&p, 60) == 2 && p.wrong == 0);          /* half a second early: not yet */
+	run(31);
+	CHECK(p.count > 0 && practice_key(&p, 60) == 1 && p.verdict == PRACTICE_ON_TIME && p.want_pitch[0] == 62);
+	run(5);
+	CHECK(on == 1 && last_on == 48 && clicks == 2);   /* the coach's hand; no metronome was asked for */
+	run(18);
+	CHECK(practice_key(&p, 62) == 1 && p.verdict == PRACTICE_EARLY);
+	CHECK(practice_key(&p, 62) == 0 && p.tally[PRACTICE_EXTRA] == 1);
+	run(46);
+	CHECK(p.clock.tick > 192 + 11 && p.clock.tick < 192 + 28);
+	CHECK(practice_letter(&p, 4) == 67 && p.verdict == PRACTICE_LATE && p.left == 1);
+	run(8);
+	CHECK(p.verdict == PRACTICE_MISSED && p.wrong == 2 && p.want_tick == 288);        /* the 64 of that chord */
+	run(100);
+	CHECK(p.done && p.right == 3 && p.wrong == 3 && p.tally[PRACTICE_MISSED] == 2 && practice_key(&p, 60) == 2);
+	CHECK(practice_accuracy(&p) == 33 && practice_stars(&p) == 0 && !p.skipped);
+	{
+		uint8_t bars[PRACTICE_WORST];
+
+		CHECK(practice_worst(&p, bars) == 2 && bars[0] == 2 && bars[1] == 1 && p.trouble[0] == 3 && p.trouble[1] == 5);
+	}
+
+	/* played perfectly; going back takes the marks back */
+	{
+		uint16_t i;
+		int again;
+
+		begin(PRACTICE_TEMPO, PRACTICE_BOTH);
+		for (again = 0; again < 2; again++)
+		{
+			for (; !p.done; run(1))
+				for (i = p.due; i < N; i++)
+					if (!p.count && !marks[i] && piece[i].tick <= p.clock.tick)
+						practice_key(&p, piece[i].pitch);
+			CHECK(p.right == N && p.wrong == 0 && practice_accuracy(&p) == 100 && practice_stars(&p) == 3 && on == 0);
+			if (!again)
+			{
+				practice_step(&p, 0);
+				CHECK(!p.done && p.clock.tick == 192 && p.right == 3 && p.count == 192 && p.skipped);
+			}
+		}
+		practice_speed(&p, 50);
+		practice_speed(&p, 100);
+		CHECK(practice_stars(&p) == 2 && p.near_all == 28);
+	}
+
+	/* repeated without a gap: the first note of the next time round may come early */
+	begin(PRACTICE_TEMPO, R);
+	practice_range(&p, 0, 192, 1);
+	CHECK(p.skipped && p.count == 192);
+	run(60);
+	practice_key(&p, 60);
+	run(30);
+	practice_key(&p, 62);
+	run(27);
+	CHECK(p.passes == 0 && practice_key(&p, 60) == 1 && p.right == 2 && p.wrong == 0);
+	run(8);
+	CHECK(p.passes == 1 && p.last == 100 && p.right == 1 && p.wrong == 0 && p.want_pitch[0] == 62 && p.count == 0);
+	run(60);
+	CHECK(p.passes == 2 && p.last == 50 && p.right == 0 && p.wrong == 0);
+
+	/* a pause starts the bar again */
+	practice_resume(&p);
+	CHECK(p.clock.tick == 0 && p.count == 192);
+
+	/* the fourth note's bar in Wait */
+	begin(PRACTICE_WAIT, R);
+	practice_key(&p, 60);
+	practice_key(&p, 62);
+	practice_key(&p, 1);
+	{
+		uint8_t bars[PRACTICE_WORST];
+
+		CHECK(practice_worst(&p, bars) == 1 && bars[0] == 2);
 	}
 
 	CHECK_DONE("practice");

@@ -142,6 +142,7 @@ A **step** is every note of the practised hand or hands that starts at the same 
 * **Tempo mode.** A note within 60 ms of its time is *on time*; within 150 ms *early*
   or *late*; outside that, or never played, *missed*. Windows are fixed in real time,
   so slowing the piece makes them easier to hit. (Starting values; tune on hardware.)
+  Tempo always counts a bar in, also after a pause, which starts the bar again.
 * **Small keyboards.** Setting "any octave": a note is right if its name is right,
   whatever the octave. On by default when the piece's range is wider than the keyboard
   reported in settings.
@@ -152,7 +153,7 @@ A **step** is every note of the practised hand or hands that starts at the same 
 | Where | Shows |
 | --- | --- |
 | On-screen key | Blue / orange = press now (right / left hand); green = pressed correctly; red = wrong |
-| Notation | A small tick or cross above each passed note, travelling off with it |
+| Notation | Tempo: a tick, an arrow (early or late) or a cross above each passed note, travelling off with it |
 | Sound | The player's own note; a soft thud for a wrong one (switchable) |
 | Status bar | Running accuracy for this pass |
 | Keyboard LEDs | Beat flash; green on a completed loop |
@@ -161,7 +162,10 @@ A **step** is every note of the practised hand or hands that starts at the same 
 ### Result and progress
 
 After a pass: accuracy, timing breakdown (Tempo mode), the bars with most errors, and
-one suggestion ("loop bars 9-12 at 60 %"). One to three stars. Progress per piece and
+one suggestion ("loop bars 9 and 10 at 80 %"), which L takes up. Stars: Wait can earn one
+(90 % right); Tempo one at 70 %, two at 85 %, three at 95 % at full speed, a badly timed
+note counting half. Only a pass played straight through is kept as a best result, one for
+each choice of hands. Progress per piece and
 per trainer level is saved to the SD card; Home shows "Continue".
 
 ### Controls
@@ -172,7 +176,7 @@ per trainer level is saved to the SD card; Home shows "Continue".
 | LEFT / RIGHT | Back / forward one bar (LEFT, well into a bar: to its start) |
 | UP / DOWN | Tempo +10 % / -10 % |
 | RETURN | Restart from the loop start or the beginning |
-| W | Mode: Listen / Wait (Tempo to come) |
+| W | Mode: Wait / Tempo / Listen |
 | R | Hands: right / left / both |
 | L | Loop: mark start, mark end, clear |
 | M | Metronome on / off |

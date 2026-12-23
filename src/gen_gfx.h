@@ -40,6 +40,15 @@
 #define GFX_BASS 0x072162ul
 #define GFX_BASS_W 30
 #define GFX_BASS_H 43
+#define GFX_STAR 0x07266cul
+#define GFX_STAR_W 24
+#define GFX_STAR_H 24
+#define GFX_STAR_OFF 0x0728acul
+#define GFX_STAR_OFF_W 24
+#define GFX_STAR_OFF_H 24
+#define GFX_MARKS 0x072aecul
+#define GFX_MARKS_W 8
+#define GFX_MARKS_H 32
 
 /* letters: 5 x 56 */
 #define GFX_LETTERS_W 5
