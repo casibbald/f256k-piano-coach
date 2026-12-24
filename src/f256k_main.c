@@ -75,7 +75,6 @@
 #define SCREEN_PIECE    3
 #define SCREEN_LIST     4
 
-#define FOLDER          "coach"           /* where the program's files are on the card, if there is such a folder */
 #define SAVE_FILE       "coach.dat"
 #define SAVE_MAGIC      0xc1
 
@@ -342,35 +341,118 @@ static void sound_init(void)
 }
 
 /* ---- the SD card ---- */
-static byte in_folder;          /* the files are in FOLDER, not in the card's top folder */
+/* Where the files are: in the folder the program was started from.
+ * The loader hands over the path it was given.  It is only believed when it looks like one: what comes from a
+ * start over the USB cable, or from a loader that kept it where this program now is, does not.  Then the
+ * folders it is usually in are tried. */
+#define HOME_MAX        80
+static char home[HOME_MAX + 32];          /* "" or "Applications/Something/", and room for a name after it */
+static byte home_len;
 
-static void folder_find(void)
+static void home_set(const char *folder)
 {
-	char *dir = fileOpenDir(FOLDER);
+	for (home_len = 0; folder[home_len] && home_len < HOME_MAX - 1; home_len++)
+		home[home_len] = folder[home_len];
+	if (home_len)
+		home[home_len++] = '/';
+	home[home_len] = 0;
+}
 
-	if (dir)
+static const char *home_path(const char *name)
+{
+	byte i = 0;
+
+	do
+		home[home_len + i] = name[i];
+	while (name[i++] && i < 31);
+	home[home_len + 31] = 0;
+	return home;
+}
+
+static byte home_told(int argc, char *argv[])
+{
+	static const char ending[] = ".pgz";
+	const char *path;
+	byte n = 0, folder = 0, i;
+	char c;
+
+	if (argc < 1 || argc > 15)
+		return 0;
+	path = argv[0];
+	for (; path[n]; n++)
 	{
-		fileCloseDir(dir);
-		in_folder = 1;
+		if (n == HOME_MAX - 2 || path[n] < 32 || path[n] > 126)
+			return 0;
+		home[n] = path[n];
+		if (path[n] == '/')
+			folder = n + 1;
 	}
+	if (n < 5)
+		return 0;
+	for (i = 0, n -= 4; i < 4; i++, n++)      /* (as one long condition, oscar64 looked at the wrong last letter) */
+	{
+		c = home[n];
+		if (c >= 'A' && c <= 'Z')
+			c = (char)(c + 32);
+		if (c != ending[i])
+			return 0;
+	}
+	home_len = folder;
+	home[folder] = 0;
+	return 1;
+}
+
+
+static byte home_there(void)              /* is it a folder on this card? */
+{
+	char *dir;
+
+	if (!home_len)
+		return 0;
+	home[home_len - 1] = 0;
+	dir = fileOpenDir(home);
+	home[home_len - 1] = '/';
+	if (!dir)
+		return 0;
+	fileCloseDir(dir);
+	return 1;
+}
+
+static const char *home_dir(void)        /* the folder's name alone */
+{
+	static char dir[HOME_MAX];
+	byte i;
+
+	for (i = 0; i + 1 < home_len; i++)
+		dir[i] = home[i];
+	dir[i] = 0;
+	return dir;
+}
+
+static void folder_find(int argc, char *argv[])
+{
+	if (home_told(argc, argv))
+		return;
+	home_set("Applications/Piano Coach");
+	if (home_there())
+		return;
+	home_set("coach");
+	if (!home_there())
+		home_set("");
 }
 
 /* Where a file is: its name and ending, after the folder. */
 static const char *path_of(const char *name, const char *ending)
 {
-	static char path[36];
-	static const char folder[] = FOLDER "/";
-	byte n = 0, i;
+	byte n, i;
 
-	if (in_folder)
-		for (i = 0; folder[i]; i++)
-			path[n++] = folder[i];
-	for (i = 0; name[i]; i++)
-		path[n++] = name[i];
-	for (i = 0; ending[i]; i++)
-		path[n++] = ending[i];
-	path[n] = 0;
-	return path;
+	home_path(name);
+	for (n = home_len; home[n]; n++)
+		;
+	for (i = 0; ending[i] && n < sizeof(home) - 1; i++)
+		home[n++] = ending[i];
+	home[n] = 0;
+	return home;
 }
 
 /* ---- the best result of every level and pace ---- */
@@ -856,13 +938,11 @@ int main(int argc, char *argv[])
 {
 	byte now, gone;
 
-	(void)argc;
-	(void)argv;
 	has_midi = platformIsWave2();
 	midi_parser_init(&midi);
 	display_init();
 	sound_init();
-	folder_find();
+	folder_find(argc, argv);
 	best_load();
 	menu_show();
 	frame_now = kernelGetTimerAbsolute(TIMER_FRAMES);

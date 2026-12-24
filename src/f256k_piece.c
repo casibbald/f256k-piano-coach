@@ -266,7 +266,7 @@ static void list_fill(void)
 	fileDirEntT *found;
 	struct list_entry *e;
 	uint8_t *fd;
-	char *dir = fileOpenDir(in_folder ? FOLDER : "");
+	char *dir = fileOpenDir(home_dir());
 	byte n, i, k;
 
 	list_count = 0;
