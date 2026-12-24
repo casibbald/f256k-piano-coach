@@ -99,36 +99,17 @@ static uint16_t shown_right, shown_wrong, shown_missed;
 static byte shown_resolved;
 
 /* ---- drawing ---- */
-static void dma_run(byte mode)
-{
-	POKE(DMA_CTRL, mode | DMA_CTRL_START);
-	while (PEEK(DMA_STATUS) & DMA_STAT_BUSY)
-		;
-	POKE(DMA_CTRL, 0);
-}
+#include "f256k_draw.c"
 
 static void fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height, byte colour)
 {
-	POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
-	POKE(DMA_FILL_VAL, colour);
-	POKEA(DMA_DST_ADDR, BITMAP_ADDR + (uint32_t)y * SCREEN_W + x);
-	POKEW(DMA_WIDTH, width);
-	POKEW(DMA_HEIGHT, height);
-	POKEW(DMA_STRIDE_DST, SCREEN_W);
-	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
+	fill_rows(BITMAP_ADDR + (uint32_t)y * SCREEN_W + x, width, height, SCREEN_W, colour);
 }
 
 /* A picture: one from gen_gfx.h, or one in the program's own memory, which is RAM at the same addresses. */
 static void stamp(uint32_t picture, uint16_t width, uint16_t height, uint16_t x, uint16_t y)
 {
-	POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_ENABLE);
-	POKEA(DMA_SRC_ADDR, picture);
-	POKEA(DMA_DST_ADDR, BITMAP_ADDR + (uint32_t)y * SCREEN_W + x);
-	POKEW(DMA_WIDTH, width);
-	POKEW(DMA_HEIGHT, height);
-	POKEW(DMA_STRIDE_SRC, width);
-	POKEW(DMA_STRIDE_DST, SCREEN_W);
-	dma_run(DMA_CTRL_2D | DMA_CTRL_ENABLE);
+	copy_rows(picture, BITMAP_ADDR + (uint32_t)y * SCREEN_W + x, width, height, width, SCREEN_W);
 }
 
 static void draw_staff(void)

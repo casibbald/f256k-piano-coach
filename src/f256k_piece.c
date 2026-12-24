@@ -114,14 +114,7 @@ static byte piece_read_far(uint8_t *fd, uint32_t to, uint32_t left)
 		n = left > sizeof(load_buf) ? sizeof(load_buf) : (uint16_t)left;
 		if (fileRead(load_buf, 1, n, fd) != (int16_t)n)
 			return 0;
-		POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_ENABLE);
-		POKEA(DMA_SRC_ADDR, (uint32_t)(uint16_t)load_buf);
-		POKEA(DMA_DST_ADDR, to);
-		POKEW(DMA_WIDTH, n);
-		POKEW(DMA_HEIGHT, 1);
-		POKEW(DMA_STRIDE_SRC, n);
-		POKEW(DMA_STRIDE_DST, n);
-		dma_run(DMA_CTRL_2D | DMA_CTRL_ENABLE);
+		copy_rows((uint32_t)(uint16_t)load_buf, to, n, 1, n, n);
 		to += n;
 		left -= n;
 	}
@@ -842,28 +835,15 @@ static void piece_show(void)
 	keyboard_draw();
 	stamp(PIECE_MARGIN, piece.margin, PIECE_MARGIN_H, 0, KEYS_Y + KEYS_H + 2);     /* the clefs stay; the notes go by behind them */
 
-	POKE(DMA_CTRL, DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
-	POKE(DMA_FILL_VAL, G_BAND);
-	POKEA(DMA_DST_ADDR, PIECE_BAND);
-	POKEW(DMA_WIDTH, 16);
-	POKEW(DMA_HEIGHT, 16);
-	POKEW(DMA_STRIDE_DST, 16);
-	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
+	fill_rows(PIECE_BAND, 16, 16, 16, G_BAND);
 	for (i = 0; i < N_BAND; i++)
 	{
 		spriteDefine(SPR_BAND(i), PIECE_BAND, 16, CLUT_INK, 3);    /* behind everything */
 		spriteSetPosition(SPR_BAND(i), playhead - 8 + 32, (uint16_t)(58 + i * 16 + 32));
 		spriteSetVisible(SPR_BAND(i), true);
 	}
-	POKE(DMA_FILL_VAL, 0);
-	POKEA(DMA_DST_ADDR, PIECE_LOOP);
-	POKEW(DMA_WIDTH, 32);
-	POKEW(DMA_HEIGHT, 32);
-	POKEW(DMA_STRIDE_DST, 32);
-	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
-	POKE(DMA_FILL_VAL, G_LOOP);
-	POKEW(DMA_WIDTH, 3);
-	dma_run(DMA_CTRL_2D | DMA_CTRL_FILL | DMA_CTRL_ENABLE);
+	fill_rows(PIECE_LOOP, 32, 32, 32, 0);
+	fill_rows(PIECE_LOOP, 3, 32, 32, G_LOOP);
 	for (i = 0; i < N_LOOP; i++)
 		spriteDefine(SPR_LOOP(i), PIECE_LOOP, 32, CLUT_INK, 3);
 	for (i = 0; i < 4; i++)

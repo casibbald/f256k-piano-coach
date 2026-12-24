@@ -20,7 +20,7 @@ The Xenon 2 port's, unchanged:
 | Piece | Choice |
 | --- | --- |
 | Compiler | oscar64, `f256k-support` branch of `sdwfrost/oscar64` (`-tm=f256k`, PGZ output), built from a pinned submodule |
-| Hardware library | `sdwfrost/f256lib-oscar64` (MIT). Used: tiles, sprites, bitmap, text, DMA, files, keyboard events, timer 0, `f_midi` (note on/off, program change, panic), `f_vs1053b`, `f_lcd`, `f_leds`, `f_mouse`, `f_psg` |
+| Hardware library | `sdwfrost/f256lib-oscar64` (MIT). Used: tiles, sprites, bitmap, text, files, keyboard events, timer 0, `f_midi` (note on/off, program change, panic), `f_vs1053b`, `f_lcd`, `f_leds`, `f_mouse`, `f_psg` |
 | PGZ fix-up | `tools/pgz_split.py`, carried over from Xenon 2 |
 | Upload | `FoenixRetro/FoenixMgr` over the USB debug port (`make upload PORT=...`) |
 | Emulators | Foenijs (web) and `FoenixRetro/junior-emulator` for display, keyboard and file work. MIDI and SAM2695 support unknown (Q5) |
@@ -178,7 +178,8 @@ As in the Xenon 2 port: the program has `$0280`-`$9FFF` (five 8 KB slots, about 
 `$C000`-`$DFFF` is I/O; the kernel sits above.
 
 * The pictures of the notes and clefs (`src/gen_gfx.bin`, 10 KB) are a second segment of
-  the `.pgz`, loaded at `$070000`: only the DMA and the sprites read them.
+  the `.pgz`, loaded at `$070000`: only the drawing routines (`src/f256k_draw.c`, through MMU slot 5) and the sprites
+  read them. Vicky's DMA is not used: many small copies can stop a real K2 for good.
 * The loaded piece (events, steps, bars) and the tile data live in far memory. The core
   reads them through an accessor that the platform layer implements with the window,
   and the host tests implement with a plain array.
