@@ -683,6 +683,24 @@ static void drill_events(void)
 
 #include "f256k_piece.c"
 
+/* Start the K2 afresh, by the kernel's own way in: a cartridge first, then SuperBASIC.  Not f256Reset(): on
+ * a K2 its reset does nothing, and it then puts memory where the kernel is and jumps to what lies there. */
+static void restart(void)
+{
+	byte from = kernelGetTimerAbsolute(TIMER_FRAMES);
+
+	do                                        /* the key must be up, or what starts next gets it too */
+		kernelNextEvent();
+	while (kernelEventData.type != kernelEvent(key.RELEASED) && (byte)(kernelGetTimerAbsolute(TIMER_FRAMES) - from) < 60);
+	__asm volatile { sei }
+	POKE_MEMMAP(MMU_IO_CTRL, MMU_IO_PAGE_0);
+	POKE(VKY_MSTR_CTRL_1, 0);
+	POKE(VKY_MSTR_CTRL_0, 1);                 /* letters only */
+	POKE_MEMMAP(MMU_MEM_CTRL, 0xb3);
+	POKE_MEMMAP(MMU_MEM_BANK_7, 0x7f);        /* the kernel's start, in flash */
+	__asm volatile { jmp ($fffc) }
+}
+
 /* Out of the program: the K2 restarts, into whatever starts it (Forge on a cartridge, or SuperBASIC). */
 static void leave(void)
 {
@@ -694,7 +712,7 @@ static void leave(void)
 		sam(0xb0, 123, 0);                    /* all notes off, on both channels */
 		sam(0xb1, 123, 0);
 	}
-	f256Reset();
+	restart();
 }
 
 /* ---- keys ---- */
