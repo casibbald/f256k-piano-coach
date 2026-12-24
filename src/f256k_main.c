@@ -75,6 +75,7 @@
 #define SCREEN_PIECE    3
 #define SCREEN_LIST     4
 
+#define FOLDER          "coach"           /* where the program's files are on the card, if there is such a folder */
 #define SAVE_FILE       "coach.dat"
 #define SAVE_MAGIC      0xc1
 
@@ -340,11 +341,43 @@ static void sound_init(void)
 	}
 }
 
-/* ---- the SD card: the best result of every level and pace ---- */
+/* ---- the SD card ---- */
+static byte in_folder;          /* the files are in FOLDER, not in the card's top folder */
+
+static void folder_find(void)
+{
+	char *dir = fileOpenDir(FOLDER);
+
+	if (dir)
+	{
+		fileCloseDir(dir);
+		in_folder = 1;
+	}
+}
+
+/* Where a file is: its name and ending, after the folder. */
+static const char *path_of(const char *name, const char *ending)
+{
+	static char path[36];
+	static const char folder[] = FOLDER "/";
+	byte n = 0, i;
+
+	if (in_folder)
+		for (i = 0; folder[i]; i++)
+			path[n++] = folder[i];
+	for (i = 0; name[i]; i++)
+		path[n++] = name[i];
+	for (i = 0; ending[i]; i++)
+		path[n++] = ending[i];
+	path[n] = 0;
+	return path;
+}
+
+/* ---- the best result of every level and pace ---- */
 static void best_load(void)
 {
 	byte buffer[1 + sizeof(best)];
-	uint8_t *fd = fileOpen(SAVE_FILE, "r");
+	uint8_t *fd = fileOpen(path_of(SAVE_FILE, ""), "r");
 	byte i;
 
 	if (!fd)
@@ -360,7 +393,7 @@ static void best_load(void)
 static void best_save(void)
 {
 	byte buffer[1 + sizeof(best)];
-	uint8_t *fd = fileOpen(SAVE_FILE, "w");
+	uint8_t *fd = fileOpen(path_of(SAVE_FILE, ""), "w");
 	byte i;
 
 	if (!fd)
@@ -790,6 +823,7 @@ int main(int argc, char *argv[])
 	midi_parser_init(&midi);
 	display_init();
 	sound_init();
+	folder_find();
 	best_load();
 	menu_show();
 	frame_now = kernelGetTimerAbsolute(TIMER_FRAMES);

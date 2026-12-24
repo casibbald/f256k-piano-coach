@@ -35,7 +35,7 @@ or missed, and the results give stars and name the bars to practise. Not yet run
 ```sh
 make deps toolchain   # once: oscar64, f256lib-oscar64, FoenixMgr
 make check test       # the portable core, on the host
-make f256k            # build/sd/: copy to the SD card, start with "/- coach.pgz"
+make f256k            # build/sd/coach: copy the folder to the SD card, start with "/- coach/coach.pgz"
 ```
 
 ## Documents
@@ -61,7 +61,7 @@ A piece is a `.notes` text file (see `songs/ode.notes`) or a MIDI file with a
 `.json` beside it for title, composer, source and licence, which are required.
 
 ```sh
-.venv/bin/python tools/convert.py songs/NAME.mid build/sd/NAME.pcs --png build/strip.png
+.venv/bin/python tools/convert.py songs/NAME.mid build/sd/coach/NAME.pcs --png build/strip.png
 ```
 
 The converter draws the notation; `--png` shows it. `make f256k` converts everything in

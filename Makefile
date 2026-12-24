@@ -10,7 +10,7 @@ CORE    := src/midi_parse.c src/clock.c src/drill.c src/practice.c
 HEADERS := src/midi_parse.h src/clock.h src/drill.h src/practice.h
 TESTS   := midi_parse clock drill practice
 PGZ     := build/coach.pgz
-SD      := build/sd
+SD      := build/sd/coach
 PIECES  := $(patsubst songs/%.notes,$(SD)/%.pcs,$(wildcard songs/*.notes))
 # The Python that draws (it needs Pillow): the repo's own environment, made when missing.
 DRAW_PY ?= .venv/bin/python
@@ -51,7 +51,7 @@ build/%_test: tests/%_test.c src/%.c src/%.h tests/check.h
 
 build/practice_test: src/clock.c src/clock.h
 
-# The program, and what goes on the SD card ($(SD)/: copy it to the card, start "/- coach.pgz").
+# The program, and what goes on the SD card (copy the folder $(SD), start "/- coach/coach.pgz").
 f256k: $(SD)/coach.pgz $(PIECES)
 $(SD)/coach.pgz: $(PGZ)
 	@mkdir -p $(SD)

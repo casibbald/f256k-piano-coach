@@ -6,6 +6,6 @@ A test build of Piano Coach for the Foenix F256K2:
 - **Practise the hard bars:** LEFT and RIGHT go a bar at a time; L marks the first and last bar to repeat, and each round gets its own score. M is the metronome, with a bar counted in.
 - **Letters as a help, on or off:** K for the names on the piano keys, N for the names under the notes.
 
-Download the `piano-coach-*.zip` below. It holds the program, the pieces and a README with the steps for the Foenijs web emulator and for the real machine. Copy or drop `coach.pgz` and all the `.pcs` files together.
+Download the `piano-coach-*.zip` below. It holds the program, the pieces and a README with the steps for the Foenijs web emulator and for the real machine. Copy the folder `coach` to the SD card and start it with `/- coach/coach.pgz`. The card must be FAT32.
 
-It has run in the emulator only, so reports from real hardware are especially welcome.
+It starts and shows its menu on a real F256K2; everything else has been tried in the emulator only, so reports from real hardware are especially welcome.

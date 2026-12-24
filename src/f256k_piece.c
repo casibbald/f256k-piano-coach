@@ -145,19 +145,6 @@ static byte piece_read(uint8_t *fd, byte *to, uint16_t left)
 	return 1;
 }
 
-static const char *entry_file(const struct list_entry *e, const char *ending)
-{
-	static char name[24];
-	byte n = 0, i;
-
-	for (i = 0; e->file[i]; i++)
-		name[n++] = e->file[i];
-	for (i = 0; ending[i]; i++)
-		name[n++] = ending[i];
-	name[n] = 0;
-	return name;
-}
-
 /* The best results in a piece are in a .dat of the same name. */
 static void piece_best_load(const struct list_entry *e)
 {
@@ -166,7 +153,7 @@ static void piece_best_load(const struct list_entry *e)
 
 	for (i = 0; i < sizeof(results); i++)
 		((byte *)results)[i] = 0;
-	fd = fileOpen(entry_file(e, ".dat"), "r");
+	fd = fileOpen(path_of(e->file, ".dat"), "r");
 	if (!fd)
 		return;
 	if (fileRead(buffer, 1, sizeof(buffer), fd) == (int16_t)sizeof(buffer) && buffer[0] == PIECE_BEST_ID)
@@ -179,7 +166,7 @@ static void piece_best_save(void)
 {
 	byte buffer[1 + sizeof(results)], i;
 	struct list_entry *e = &card_list[loaded_entry - 1];
-	uint8_t *fd = fileOpen(entry_file(e, ".dat"), "w");
+	uint8_t *fd = fileOpen(path_of(e->file, ".dat"), "w");
 
 	for (i = 0; i < 3; i++)
 		if (results[i].stars > e->stars)
@@ -215,7 +202,7 @@ static byte piece_load(byte entry)        /* from 1 */
 	if (loaded_entry == entry)
 		return 1;
 	loaded_entry = 0;
-	fd = fileOpen(entry_file(&card_list[entry - 1], ".pcs"), "r");
+	fd = fileOpen(path_of(card_list[entry - 1].file, ".pcs"), "r");
 	if (!fd)
 		return 0;
 	if (piece_head_read(fd) && piece_read(fd, (byte *)piece_events, piece.n_events * sizeof(struct piece_event)))
@@ -279,7 +266,7 @@ static void list_fill(void)
 	fileDirEntT *found;
 	struct list_entry *e;
 	uint8_t *fd;
-	char *dir = fileOpenDir("");
+	char *dir = fileOpenDir(in_folder ? FOLDER : "");
 	byte n, i, k;
 
 	list_count = 0;
@@ -299,7 +286,7 @@ static void list_fill(void)
 	for (k = 0; k < list_count; )
 	{
 		e = &card_list[k];
-		fd = fileOpen(entry_file(e, ".pcs"), "r");
+		fd = fileOpen(path_of(e->file, ".pcs"), "r");
 		i = fd && piece_head_read(fd);
 		if (fd)
 			fileClose(fd);
@@ -350,7 +337,7 @@ static void list_show(void)
 		row_clear(3, T_PAPER);
 	}
 	if (!list_count)
-		put(4, 3, "No pieces on the card. Copy the .pcs files next to coach.pgz.", T_MISSED, T_PAPER);
+		put(4, 3, "No pieces on the card. Copy the .pcs files into the folder coach.", T_MISSED, T_PAPER);
 	for (i = 0; i < list_count; i++)
 	{
 		if (card_list[i].level != level)

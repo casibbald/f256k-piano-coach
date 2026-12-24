@@ -2,8 +2,7 @@
 """Pack the program for anyone who wants to try it, in an emulator or on the machine.
 
     build/piano-coach-<version>.zip      (<version>: git describe - a tag, or the commit)
-        coach.pgz       the program
-        *.pcs           the pieces it plays
+        coach/          the folder for the SD card: coach.pgz, the program, and *.pcs, the pieces
         README.txt      how to start it in either place, the keys, what to report
         LICENSES.txt    the notices of what is built into it
 
@@ -33,17 +32,19 @@ IN AN EMULATOR (nothing to install)
      "F256K2" under the screen.
   2. It needs a memory card to save the program on.  If none is inserted, open
      "Card Library", make one with "New Card", and press "Insert".
-  3. Drag all the .pcs files onto "Drop files/folders here" in the SD Card panel.
-     Then drag coach.pgz onto "Drop here to save and run".
+  3. Drag the folder "coach" onto "Drop files/folders here" in the SD Card panel.
+     Then drag coach/coach.pgz onto "Drop here to save and run".
   4. Click on the screen, so that it gets your key presses.
 
 
 ON AN F256K2
 
-  1. Copy coach.pgz and all the .pcs files to the top folder of the SD card (FAT32).
+  1. Copy the folder "coach" to the SD card.  The card must be FAT32 (not exFAT, which
+     is what a card over 32 GB comes with), with an MBR partition table; only its first
+     partition is seen.  Cards of 2 GB and less do not work.
   2. At the BASIC prompt type
 
-         /- coach.pgz
+         /- coach/coach.pgz
 
      and press Return.
 
@@ -69,6 +70,7 @@ KEYS
 
   With hints on, the letter of the note flashes.  A level is passed with 90% right and
   hints off.  Best results are kept on the card, in coach.dat and a .dat for each piece.
+  Keep the folder's name: the program looks for its files in "coach".
 
 
 WHAT TO REPORT, at {repo}/issues
@@ -108,7 +110,7 @@ def main():
     files = []
     for source in sys.argv[1:]:
         with open(source, "rb") as fh:
-            files.append((os.path.basename(source), fh.read()))
+            files.append(("coach/" + os.path.basename(source), fh.read()))
     files += [("README.txt", README.format(version=name, repo=REPO).replace("\n", "\r\n").encode()),
              ("LICENSES.txt", licences().replace("\r\n", "\n").replace("\n", "\r\n").encode())]
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
