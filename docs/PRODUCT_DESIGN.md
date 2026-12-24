@@ -181,7 +181,7 @@ per trainer level is saved to the SD card; Home shows "Continue".
 | L | Loop: mark start, mark end, clear |
 | M | Metronome on / off |
 | H, K, N | Hint, key names, note names on / off |
-| Q | Back |
+| Q or RUN STOP | Back; from the first screen, out of the program (the K2 restarts) |
 
 The mouse (PS/2) can drag a loop range on the bar ruler once M5 lands. Every action
 stays reachable from the keys.

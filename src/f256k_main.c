@@ -455,7 +455,7 @@ static void menu_show(void)
 	}
 	else
 		put(4, 26, "No MIDI on this machine: answer with the letter keys", T_DIM, T_PAPER);
-	put(4, 28, "Press 1 to 6 to start, or M for music: pieces to play", T_INK, T_PAPER);
+	put(4, 28, "Press 1 to 6 to start, M for music: pieces to play, or RUN STOP to leave", T_INK, T_PAPER);
 }
 
 static void stats_show(void)
@@ -683,11 +683,30 @@ static void drill_events(void)
 
 #include "f256k_piece.c"
 
+/* Out of the program: the K2 restarts, into whatever starts it (Forge on a cartridge, or SuperBASIC). */
+static void leave(void)
+{
+	psg_off(0);
+	psg_off(1);
+	psg_off(2);
+	if (has_midi)
+	{
+		sam(0xb0, 123, 0);                    /* all notes off, on both channels */
+		sam(0xb1, 123, 0);
+	}
+	f256Reset();
+}
+
 /* ---- keys ---- */
+#define KEY_STOP        3                         /* RUN STOP: back, as Q, on every screen */
+#define KEY_ESC         27                        /* the same, on a PS/2 keyboard */
+
 static void key_pressed(char c)
 {
 	byte l;
 
+	if (c == KEY_STOP || c == KEY_ESC)
+		c = 'q';
 	if (c >= 'A' && c <= 'Z')
 		c = (char)(c + ('a' - 'A'));
 	switch (screen)
@@ -720,6 +739,8 @@ static void key_pressed(char c)
 			echo = !echo;
 			menu_show();
 		}
+		else if (c == 'q')
+			leave();
 		break;
 	case SCREEN_PLAY:
 		if (c == 'q')
