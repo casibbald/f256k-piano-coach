@@ -10,7 +10,7 @@ from a .json of the same name.  Hands: two tracks (or channels) with notes are r
 left; otherwise notes from middle C up are the right hand's (--split to change that).
 
 Out, little-endian:
-    "PCS3"; ticks a quarter u16 (96); pixels a quarter u16; tempo u32 (us a quarter);
+    "PCS4"; ticks a quarter u16 (96); pixels a quarter u16; tempo u32 (us a quarter);
     end tick u16; ticks a bar u16; events u16; map columns u16; tiles u16;
     strip x of tick 0 u16; ticks a beat u16; sharps (flats: below 0) i8;
     level u8; pixels u16 of the margin's width; pages u16; title 32 bytes; composer 32 bytes
@@ -457,7 +457,9 @@ def names(song, width, ppx):
 
 
 def tiles_of(*strips):
-    """Both maps, page by page and one after the other, over one set of tiles."""
+    """Both maps, page by page and one after the other, over one set of tiles.  The first is on paper, not see-through: what is
+    behind it is black, for televisions (src/f256k_main.c)."""
+    paper = bytes([gfx.PAPER]) + bytes(range(1, 256))
     columns = strips[0].w // TILE
     pages = 1 if columns <= PAGE else -(-(columns - PAGE) // PAGE_STEP) + 1
     width = columns if pages == 1 else PAGE
@@ -465,6 +467,8 @@ def tiles_of(*strips):
     for s, page, row in [(s, page, row) for s in strips for page in range(pages) for row in range(ROWS)]:
         for col in range(page * PAGE_STEP, page * PAGE_STEP + width):
             t = b"".join(bytes(s.rows[row * TILE + j][col * TILE:(col + 1) * TILE].ljust(TILE, b"\0")) for j in range(TILE))
+            if s is strips[0]:
+                t = t.translate(paper)
             if t not in number:
                 number[t] = len(tiles)
                 tiles.append(t)
@@ -500,7 +504,7 @@ def convert(meta, song, ppx=0):
     def name(text):
         return text.encode("ascii", "replace")[:31].ljust(32, b"\0")
     margin_w, margin_picture = margin(song["key"])
-    out = b"PCS3" + struct.pack("<HHIHHHHHHHbBHH", PPQ, ppx, song["tempo"], end, song["bar"], len(events), width, len(tiles), LEAD,
+    out = b"PCS4" + struct.pack("<HHIHHHHHHHbBHH", PPQ, ppx, song["tempo"], end, song["bar"], len(events), width, len(tiles), LEAD,
                                 beat, song["key"], int(meta.get("level", 2)), margin_w, pages)
     out += name(meta["title"]) + name(meta["composer"])
     out += b"".join(struct.pack("<HHBB", *e) for e in events)

@@ -16,7 +16,7 @@ assert c.convert(meta, back)[0] == c.convert(meta, song)[0]
 
 data, strip, facts = c.convert(meta, song)
 ppq, ppx, tempo, end, bar, events, columns, tiles, lead, beat, key, level, margin, pages = struct.unpack("<HHIHHHHHHHbBHH", data[4:32])
-assert (data[:4], ppq, tempo, end, bar) == (b"PCS3", 96, 600000, 16 * 384, 384)
+assert (data[:4], ppq, tempo, end, bar) == (b"PCS4", 96, 600000, 16 * 384, 384)
 assert (beat, key, level) == (96, 0, 1)
 assert pages == 1 and len(data) == 96 + 174 * margin + 6 * events + 2 * 2 * 15 * columns + 256 * tiles
 assert events == len(song["events"]) and facts["bars"] == 16
@@ -61,5 +61,5 @@ long = c.Strip(300 * 16)                                                # two pa
 long.rect(230 * 16, 100, 16, 1, 5)
 _, grid, width, pages = c.tiles_of(long)
 assert (width, pages, len(grid)) == (248, 2, 2 * 15 * 248)
-assert [i for i, t in enumerate(grid) if t] == [6 * 248 + 230, (15 + 6) * 248 + 6]
+assert [i for i, t in enumerate(grid) if t != grid[0]] == [6 * 248 + 230, (15 + 6) * 248 + 6]
 print("convert: ok")

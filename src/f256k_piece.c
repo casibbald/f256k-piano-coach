@@ -183,7 +183,7 @@ static byte put_stars(byte col, byte row, byte stars)
 static byte piece_head_read(uint8_t *fd)
 {
 	return fileRead(&piece, 1, sizeof(piece), fd) == (int16_t)sizeof(piece) && piece.magic[0] == 'P' && piece.magic[1] == 'C'
-	       && piece.magic[2] == 'S' && piece.magic[3] == '3' && piece.n_events <= PIECE_MAX && piece.n_tiles <= 1024
+	       && piece.magic[2] == 'S' && piece.magic[3] == '4' && piece.n_events <= PIECE_MAX && piece.n_tiles <= 1024
 	       && piece.columns <= PIECE_COLUMNS && piece.pages <= PIECE_PAGES;
 }
 
@@ -662,8 +662,7 @@ static void panel_show(byte on)           /* the paper the results are on, inste
 
 	panel = on;
 	rows_clear(7, 26, on ? T_PAPER : T_CLEAR);
-	tileSetVisible(0, !on);
-	tileSetVisible(1, !on && note_names);
+	tileSetVisible(1, !on && note_names);     /* (the notation stays, behind that paper: around it is the notation's own) */
 	for (i = 0; i < N_BAND; i++)
 		spriteSetVisible(SPR_BAND(i), !on);
 	for (i = 0; i < N_LOOP + N_MARK; i++)
@@ -826,7 +825,7 @@ static void piece_show(void)
 	piece_title();
 	rows_clear(1, 28, T_CLEAR);
 
-	graphicsDefineColor(CLUT_INK, G_BAND, 0xff, 0xdc, 0x90);
+	graphicsDefineColor(CLUT_INK, G_BAND, 0xf0, 0xa8, 0x28);
 	graphicsDefineColor(CLUT_INK, G_BLACK, 0x20, 0x20, 0x28);
 	graphicsDefineColor(CLUT_INK, G_LOOP, 0x20, 0xa0, 0x40);
 	graphicsDefineColor(CLUT_INK, G_NAME_RIGHT, 0x10, 0x58, 0xc8);
@@ -835,17 +834,19 @@ static void piece_show(void)
 	keyboard_draw();
 	stamp(PIECE_MARGIN, piece.margin, PIECE_MARGIN_H, 0, KEYS_Y + KEYS_H + 2);     /* the clefs stay; the notes go by behind them */
 
-	fill_rows(PIECE_BAND, 16, 16, 16, G_BAND);
+	fill_rows(PIECE_BAND, 16, 16, 16, 0);     /* two lines, and the notes go between them */
+	fill_rows(PIECE_BAND, 2, 16, 16, G_BAND);
+	fill_rows(PIECE_BAND + 14, 2, 16, 16, G_BAND);
 	for (i = 0; i < N_BAND; i++)
 	{
-		spriteDefine(SPR_BAND(i), PIECE_BAND, 16, CLUT_INK, 3);    /* behind everything */
+		spriteDefine(SPR_BAND(i), PIECE_BAND, 16, CLUT_INK, 2);    /* in front of the notation, behind the letters */
 		spriteSetPosition(SPR_BAND(i), playhead - 8 + 32, (uint16_t)(58 + i * 16 + 32));
 		spriteSetVisible(SPR_BAND(i), true);
 	}
 	fill_rows(PIECE_LOOP, 32, 32, 32, 0);
 	fill_rows(PIECE_LOOP, 3, 32, 32, G_LOOP);
 	for (i = 0; i < N_LOOP; i++)
-		spriteDefine(SPR_LOOP(i), PIECE_LOOP, 32, CLUT_INK, 3);
+		spriteDefine(SPR_LOOP(i), PIECE_LOOP, 32, CLUT_INK, 2);
 	for (i = 0; i < 4; i++)
 		tileDefineTileSet(i, PIECE_TILES + ((uint32_t)i << 16), false);
 	tileDefineTileMap(0, PIECE_MAP, 16, piece.columns, PIECE_ROWS);

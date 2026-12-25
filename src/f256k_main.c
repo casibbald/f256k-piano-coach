@@ -116,7 +116,7 @@ static void draw_staff(void)
 {
 	byte i;
 
-	fill(0, 0, SCREEN_W, 240, 0);
+	fill(0, 0, SCREEN_W, 240, GFX_PAPER);
 	for (i = 0; i < 5; i++)
 	{
 		fill(STAFF_LEFT, TREBLE_Y - i * GFX_UNIT, STAFF_RIGHT - STAFF_LEFT, 1, G_STAFF);
@@ -158,9 +158,10 @@ static void display_init(void)
 	textDefineBackgroundColor(T_HINT, 0xe0, 0x78, 0x00);
 	textEnableBackgroundColors(true);
 
-	graphicsSetBackgroundRGB(0xf2, 0xee, 0xe0);
-	/* A border, black and of no width.  Without one the K2 sends the paper's colour between the lines of the picture too,
-	 * where a television looks for black: one showed all of this as blue. */
+	/* The chip's own background stays black: the K2 sends it between the lines of the picture too, where a television looks
+	 * for black.  One took the paper's cream for it, and showed all of this as blue.  The paper is on the bitmap, and in the
+	 * pieces' tiles. */
+	graphicsSetBackgroundRGB(0, 0, 0);
 	graphicsSetBorderRGB(0, 0, 0);
 	POKE(VKY_BRDR_VERT, 0);
 	POKE(VKY_BRDR_HORI, 0);
