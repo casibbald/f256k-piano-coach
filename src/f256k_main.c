@@ -159,7 +159,12 @@ static void display_init(void)
 	textEnableBackgroundColors(true);
 
 	graphicsSetBackgroundRGB(0xf2, 0xee, 0xe0);
-	graphicsSetBorderRGB(0xf2, 0xee, 0xe0);
+	/* A border, black and of no width.  Without one the K2 sends the paper's colour between the lines of the picture too,
+	 * where a television looks for black: one showed all of this as blue. */
+	graphicsSetBorderRGB(0, 0, 0);
+	POKE(VKY_BRDR_VERT, 0);
+	POKE(VKY_BRDR_HORI, 0);
+	POKE(VKY_BRDR_CTRL, 1);
 	ink_ramp(CLUT_INK, 0x18, 0x18, 0x30);
 	graphicsDefineColor(CLUT_INK, G_STAFF, 0x58, 0x58, 0x68);
 	graphicsDefineColor(CLUT_INK, GFX_PAPER, 0xf2, 0xee, 0xe0);
